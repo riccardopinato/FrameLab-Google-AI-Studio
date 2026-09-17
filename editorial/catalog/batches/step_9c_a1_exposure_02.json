@@ -1,0 +1,484 @@
+{
+  "formatVersion": "1.0",
+  "batchId": "step-9c-a1-exposure-02",
+  "tags": [],
+  "contents": [
+    {
+      "id": "editorial-exposure-spot-meter-reference-tone",
+      "type": "technique",
+      "editorialStatus": "needsReview",
+      "canonicalLocale": "en",
+      "version": 1,
+      "updatedAt": "2026-09-17T11:40:00Z",
+      "category": "exposure",
+      "difficulty": "advanced",
+      "premium": false,
+      "tags": [
+        "tag-exposure",
+        "tag-advanced"
+      ],
+      "sourceIds": [
+        "source-framelab-original-catalog"
+      ],
+      "coverAssetId": "asset-cover-exposure",
+      "translations": [
+        {
+          "locale": "en",
+          "title": "Use spot metering as a tonal reference",
+          "summary": "Meter a midtone, a bright textured area and a dark textured area separately, then decide deliberately where each measured tone should sit relative to the meter’s middle value.",
+          "body": "Meter a midtone, a bright textured area and a dark textured area separately, then decide deliberately where each measured tone should sit relative to the meter’s middle value. Work with a fixed subject and composition so the exposure decision is the only important variable. Make a reference frame, change one setting at a time, and compare the result on the histogram and in textured highlights and shadows. Record what changed visually and why. Repeat the exercise under different light before treating the result as a dependable technique.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposure",
+            "use"
+          ]
+        },
+        {
+          "locale": "it",
+          "title": "Usa la misurazione spot come riferimento tonale",
+          "summary": "Misura separatamente un tono medio, una zona chiara con texture e una zona scura con texture, poi decidi dove collocare ogni tono rispetto al valore medio suggerito dall’esposimetro.",
+          "body": "Misura separatamente un tono medio, una zona chiara con texture e una zona scura con texture, poi decidi dove collocare ogni tono rispetto al valore medio suggerito dall’esposimetro. Lavora con soggetto e inquadratura fissi, così la decisione sull’esposizione resta l’unica variabile importante. Realizza uno scatto di riferimento, modifica un solo parametro alla volta e confronta il risultato nell’istogramma e nelle alte luci e ombre con texture. Annota cosa cambia visivamente e perché. Ripeti l’esercizio con una luce diversa prima di considerare il risultato una tecnica affidabile.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "esposizione",
+            "usa"
+          ]
+        },
+        {
+          "locale": "es",
+          "title": "Usa la medición puntual como referencia tonal",
+          "summary": "Mide por separado un tono medio, una zona clara con textura y otra oscura con textura, y decide dónde colocar cada tono respecto al valor medio del fotómetro.",
+          "body": "Mide por separado un tono medio, una zona clara con textura y otra oscura con textura, y decide dónde colocar cada tono respecto al valor medio del fotómetro. Trabaja con el sujeto y el encuadre fijos para que la decisión de exposición sea la única variable importante. Haz una toma de referencia, cambia un solo ajuste cada vez y compara el resultado en el histograma y en las luces y sombras con textura. Anota qué cambia visualmente y por qué. Repite el ejercicio con otra luz antes de considerar el resultado una técnica fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposición",
+            "usa"
+          ]
+        },
+        {
+          "locale": "fr",
+          "title": "Utilisez la mesure spot comme référence tonale",
+          "summary": "Mesurez séparément un ton moyen, une zone claire texturée et une zone sombre texturée, puis décidez où placer chaque ton par rapport à la valeur moyenne du posemètre.",
+          "body": "Mesurez séparément un ton moyen, une zone claire texturée et une zone sombre texturée, puis décidez où placer chaque ton par rapport à la valeur moyenne du posemètre. Travaillez avec un sujet et un cadrage fixes afin que la décision d’exposition reste la seule variable importante. Réalisez une image de référence, ne changez qu’un réglage à la fois et comparez le résultat dans l’histogramme ainsi que dans les hautes lumières et les ombres texturées. Notez ce qui change visuellement et pourquoi. Recommencez sous une autre lumière avant d’en faire une méthode fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposition",
+            "utilisez"
+          ]
+        },
+        {
+          "locale": "de",
+          "title": "Nutze Spotmessung als Tonwert-Referenz",
+          "summary": "Messe Mittelton, hellen strukturierten Bereich und dunklen strukturierten Bereich getrennt und entscheide bewusst, wo jeder Ton relativ zum Mittelwert der Messung liegen soll.",
+          "body": "Messe Mittelton, hellen strukturierten Bereich und dunklen strukturierten Bereich getrennt und entscheide bewusst, wo jeder Ton relativ zum Mittelwert der Messung liegen soll. Arbeite mit festem Motiv und Bildausschnitt, damit die Belichtungsentscheidung die einzige wichtige Variable bleibt. Erstelle eine Referenzaufnahme, ändere jeweils nur einen Wert und vergleiche Histogramm, strukturierte Lichter und Schatten. Notiere, was sich sichtbar verändert und warum. Wiederhole die Übung bei anderem Licht, bevor du das Ergebnis als verlässliche Technik übernimmst.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "belichtung",
+            "nutze"
+          ]
+        },
+        {
+          "locale": "pt",
+          "title": "Usa a medição pontual como referência tonal",
+          "summary": "Mede separadamente um tom médio, uma zona clara com textura e uma zona escura com textura e decide onde colocar cada tom relativamente ao valor médio do fotómetro.",
+          "body": "Mede separadamente um tom médio, uma zona clara com textura e uma zona escura com textura e decide onde colocar cada tom relativamente ao valor médio do fotómetro. Trabalha com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faz uma imagem de referência, altera apenas um parâmetro de cada vez e compara o resultado no histograma e nas altas luzes e sombras com textura. Regista o que mudou visualmente e porquê. Repete o exercício com outra luz antes de o considerar uma técnica fiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "usa"
+          ]
+        },
+        {
+          "locale": "pt-BR",
+          "title": "Use a medição pontual como referência tonal",
+          "summary": "Meça separadamente um tom médio, uma área clara com textura e uma área escura com textura e decida onde posicionar cada tom em relação ao valor médio do fotômetro.",
+          "body": "Meça separadamente um tom médio, uma área clara com textura e uma área escura com textura e decida onde posicionar cada tom em relação ao valor médio do fotômetro. Trabalhe com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faça uma imagem de referência, altere apenas um parâmetro por vez e compare o resultado no histograma e nos realces e sombras com textura. Registre o que mudou visualmente e por quê. Repita o exercício com outra luz antes de considerar o resultado uma técnica confiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "use"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "editorial-exposure-ettr-without-clipping",
+      "type": "curiosity",
+      "editorialStatus": "needsReview",
+      "canonicalLocale": "en",
+      "version": 1,
+      "updatedAt": "2026-09-17T11:40:00Z",
+      "category": "exposure",
+      "difficulty": "advanced",
+      "premium": false,
+      "tags": [
+        "tag-exposure",
+        "tag-advanced"
+      ],
+      "sourceIds": [
+        "source-framelab-original-catalog"
+      ],
+      "coverAssetId": "asset-cover-exposure",
+      "translations": [
+        {
+          "locale": "en",
+          "title": "Expose to the right only when it serves the file",
+          "summary": "Compare a normal raw capture with a brighter one pushed near the histogram’s right edge without clipping important texture, then normalize both and inspect shadow noise.",
+          "body": "Compare a normal raw capture with a brighter one pushed near the histogram’s right edge without clipping important texture, then normalize both and inspect shadow noise. Work with a fixed subject and composition so the exposure decision is the only important variable. Make a reference frame, change one setting at a time, and compare the result on the histogram and in textured highlights and shadows. Record what changed visually and why. Repeat the exercise under different light before treating the result as a dependable technique.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposure",
+            "expose"
+          ]
+        },
+        {
+          "locale": "it",
+          "title": "Esponi a destra solo quando serve davvero",
+          "summary": "Confronta un RAW normale con uno più luminoso spinto vicino al bordo destro dell’istogramma senza tagliare texture importante, poi uniforma la luminosità e osserva il rumore nelle ombre.",
+          "body": "Confronta un RAW normale con uno più luminoso spinto vicino al bordo destro dell’istogramma senza tagliare texture importante, poi uniforma la luminosità e osserva il rumore nelle ombre. Lavora con soggetto e inquadratura fissi, così la decisione sull’esposizione resta l’unica variabile importante. Realizza uno scatto di riferimento, modifica un solo parametro alla volta e confronta il risultato nell’istogramma e nelle alte luci e ombre con texture. Annota cosa cambia visivamente e perché. Ripeti l’esercizio con una luce diversa prima di considerare il risultato una tecnica affidabile.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "esposizione",
+            "esponi"
+          ]
+        },
+        {
+          "locale": "es",
+          "title": "Expón a la derecha solo cuando aporta algo",
+          "summary": "Compara un RAW normal con otro más luminoso llevado cerca del borde derecho del histograma sin recortar textura importante, iguala después el brillo y observa el ruido en las sombras.",
+          "body": "Compara un RAW normal con otro más luminoso llevado cerca del borde derecho del histograma sin recortar textura importante, iguala después el brillo y observa el ruido en las sombras. Trabaja con el sujeto y el encuadre fijos para que la decisión de exposición sea la única variable importante. Haz una toma de referencia, cambia un solo ajuste cada vez y compara el resultado en el histograma y en las luces y sombras con textura. Anota qué cambia visualmente y por qué. Repite el ejercicio con otra luz antes de considerar el resultado una técnica fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposición",
+            "expón"
+          ]
+        },
+        {
+          "locale": "fr",
+          "title": "Exposez à droite seulement lorsque c’est utile",
+          "summary": "Comparez un RAW normal à un second plus clair poussé près du bord droit de l’histogramme sans écrêter la texture importante, puis égalisez leur luminosité et observez le bruit dans les ombres.",
+          "body": "Comparez un RAW normal à un second plus clair poussé près du bord droit de l’histogramme sans écrêter la texture importante, puis égalisez leur luminosité et observez le bruit dans les ombres. Travaillez avec un sujet et un cadrage fixes afin que la décision d’exposition reste la seule variable importante. Réalisez une image de référence, ne changez qu’un réglage à la fois et comparez le résultat dans l’histogramme ainsi que dans les hautes lumières et les ombres texturées. Notez ce qui change visuellement et pourquoi. Recommencez sous une autre lumière avant d’en faire une méthode fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposition",
+            "exposez"
+          ]
+        },
+        {
+          "locale": "de",
+          "title": "Belichte nur dann nach rechts, wenn es der Datei hilft",
+          "summary": "Vergleiche eine normale RAW-Aufnahme mit einer helleren nahe am rechten Histogrammrand ohne wichtige Struktur auszufressen, gleiche danach die Helligkeit an und prüfe das Schattenrauschen.",
+          "body": "Vergleiche eine normale RAW-Aufnahme mit einer helleren nahe am rechten Histogrammrand ohne wichtige Struktur auszufressen, gleiche danach die Helligkeit an und prüfe das Schattenrauschen. Arbeite mit festem Motiv und Bildausschnitt, damit die Belichtungsentscheidung die einzige wichtige Variable bleibt. Erstelle eine Referenzaufnahme, ändere jeweils nur einen Wert und vergleiche Histogramm, strukturierte Lichter und Schatten. Notiere, was sich sichtbar verändert und warum. Wiederhole die Übung bei anderem Licht, bevor du das Ergebnis als verlässliche Technik übernimmst.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "belichtung",
+            "belichte"
+          ]
+        },
+        {
+          "locale": "pt",
+          "title": "Expõe à direita apenas quando houver benefício",
+          "summary": "Compara um RAW normal com outro mais claro próximo da margem direita do histograma sem cortar textura importante, iguala depois a luminosidade e observa o ruído nas sombras.",
+          "body": "Compara um RAW normal com outro mais claro próximo da margem direita do histograma sem cortar textura importante, iguala depois a luminosidade e observa o ruído nas sombras. Trabalha com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faz uma imagem de referência, altera apenas um parâmetro de cada vez e compara o resultado no histograma e nas altas luzes e sombras com textura. Regista o que mudou visualmente e porquê. Repete o exercício com outra luz antes de o considerar uma técnica fiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "expõe"
+          ]
+        },
+        {
+          "locale": "pt-BR",
+          "title": "Exponha à direita somente quando houver benefício",
+          "summary": "Compare um RAW normal com outro mais claro próximo da borda direita do histograma sem estourar textura importante, iguale depois o brilho e observe o ruído nas sombras.",
+          "body": "Compare um RAW normal com outro mais claro próximo da borda direita do histograma sem estourar textura importante, iguale depois o brilho e observe o ruído nas sombras. Trabalhe com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faça uma imagem de referência, altere apenas um parâmetro por vez e compare o resultado no histograma e nos realces e sombras com textura. Registre o que mudou visualmente e por quê. Repita o exercício com outra luz antes de considerar o resultado uma técnica confiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "exponha"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "editorial-exposure-lock-repeatable-comparison",
+      "type": "challenge",
+      "editorialStatus": "needsReview",
+      "canonicalLocale": "en",
+      "version": 1,
+      "updatedAt": "2026-09-17T11:40:00Z",
+      "category": "exposure",
+      "difficulty": "beginner",
+      "premium": false,
+      "tags": [
+        "tag-exposure",
+        "tag-beginner"
+      ],
+      "sourceIds": [
+        "source-framelab-original-catalog"
+      ],
+      "coverAssetId": "asset-cover-exposure",
+      "translations": [
+        {
+          "locale": "en",
+          "title": "Lock exposure and compare changing compositions",
+          "summary": "Lock one correct exposure with AE-L or manual mode and make five different compositions, then compare them with five frames where the camera meters again every time.",
+          "body": "Lock one correct exposure with AE-L or manual mode and make five different compositions, then compare them with five frames where the camera meters again every time. Work with a fixed subject and composition so the exposure decision is the only important variable. Make a reference frame, change one setting at a time, and compare the result on the histogram and in textured highlights and shadows. Record what changed visually and why. Repeat the exercise under different light before treating the result as a dependable technique.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposure",
+            "lock"
+          ]
+        },
+        {
+          "locale": "it",
+          "title": "Blocca l’esposizione e cambia l’inquadratura",
+          "summary": "Blocca una corretta esposizione con AE-L o modalità manuale e realizza cinque inquadrature diverse, poi confrontale con cinque scatti in cui la fotocamera misura di nuovo ogni volta.",
+          "body": "Blocca una corretta esposizione con AE-L o modalità manuale e realizza cinque inquadrature diverse, poi confrontale con cinque scatti in cui la fotocamera misura di nuovo ogni volta. Lavora con soggetto e inquadratura fissi, così la decisione sull’esposizione resta l’unica variabile importante. Realizza uno scatto di riferimento, modifica un solo parametro alla volta e confronta il risultato nell’istogramma e nelle alte luci e ombre con texture. Annota cosa cambia visivamente e perché. Ripeti l’esercizio con una luce diversa prima di considerare il risultato una tecnica affidabile.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "esposizione",
+            "blocca"
+          ]
+        },
+        {
+          "locale": "es",
+          "title": "Bloquea la exposición y cambia el encuadre",
+          "summary": "Bloquea una exposición correcta con AE-L o modo manual y realiza cinco encuadres distintos; después compáralos con cinco fotos en las que la cámara mide de nuevo cada vez.",
+          "body": "Bloquea una exposición correcta con AE-L o modo manual y realiza cinco encuadres distintos; después compáralos con cinco fotos en las que la cámara mide de nuevo cada vez. Trabaja con el sujeto y el encuadre fijos para que la decisión de exposición sea la única variable importante. Haz una toma de referencia, cambia un solo ajuste cada vez y compara el resultado en el histograma y en las luces y sombras con textura. Anota qué cambia visualmente y por qué. Repite el ejercicio con otra luz antes de considerar el resultado una técnica fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposición",
+            "bloquea"
+          ]
+        },
+        {
+          "locale": "fr",
+          "title": "Verrouillez l’exposition et changez le cadrage",
+          "summary": "Verrouillez une exposition correcte avec AE-L ou le mode manuel et réalisez cinq cadrages différents, puis comparez-les à cinq images où l’appareil mesure à nouveau à chaque prise.",
+          "body": "Verrouillez une exposition correcte avec AE-L ou le mode manuel et réalisez cinq cadrages différents, puis comparez-les à cinq images où l’appareil mesure à nouveau à chaque prise. Travaillez avec un sujet et un cadrage fixes afin que la décision d’exposition reste la seule variable importante. Réalisez une image de référence, ne changez qu’un réglage à la fois et comparez le résultat dans l’histogramme ainsi que dans les hautes lumières et les ombres texturées. Notez ce qui change visuellement et pourquoi. Recommencez sous une autre lumière avant d’en faire une méthode fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposition",
+            "verrouillez"
+          ]
+        },
+        {
+          "locale": "de",
+          "title": "Speichere die Belichtung und variiere den Bildausschnitt",
+          "summary": "Speichere eine passende Belichtung mit AE-L oder im manuellen Modus und erstelle fünf verschiedene Ausschnitte; vergleiche sie mit fünf Bildern, bei denen die Kamera jedes Mal neu misst.",
+          "body": "Speichere eine passende Belichtung mit AE-L oder im manuellen Modus und erstelle fünf verschiedene Ausschnitte; vergleiche sie mit fünf Bildern, bei denen die Kamera jedes Mal neu misst. Arbeite mit festem Motiv und Bildausschnitt, damit die Belichtungsentscheidung die einzige wichtige Variable bleibt. Erstelle eine Referenzaufnahme, ändere jeweils nur einen Wert und vergleiche Histogramm, strukturierte Lichter und Schatten. Notiere, was sich sichtbar verändert und warum. Wiederhole die Übung bei anderem Licht, bevor du das Ergebnis als verlässliche Technik übernimmst.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "belichtung",
+            "speichere"
+          ]
+        },
+        {
+          "locale": "pt",
+          "title": "Bloqueia a exposição e muda o enquadramento",
+          "summary": "Bloqueia uma exposição correta com AE-L ou modo manual e faz cinco enquadramentos diferentes; depois compara-os com cinco imagens em que a câmara volta a medir em cada fotografia.",
+          "body": "Bloqueia uma exposição correta com AE-L ou modo manual e faz cinco enquadramentos diferentes; depois compara-os com cinco imagens em que a câmara volta a medir em cada fotografia. Trabalha com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faz uma imagem de referência, altera apenas um parâmetro de cada vez e compara o resultado no histograma e nas altas luzes e sombras com textura. Regista o que mudou visualmente e porquê. Repete o exercício com outra luz antes de o considerar uma técnica fiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "bloqueia"
+          ]
+        },
+        {
+          "locale": "pt-BR",
+          "title": "Trave a exposição e mude o enquadramento",
+          "summary": "Trave uma exposição correta com AE-L ou modo manual e faça cinco enquadramentos diferentes; depois compare com cinco fotos em que a câmera mede novamente a cada imagem.",
+          "body": "Trave uma exposição correta com AE-L ou modo manual e faça cinco enquadramentos diferentes; depois compare com cinco fotos em que a câmera mede novamente a cada imagem. Trabalhe com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faça uma imagem de referência, altere apenas um parâmetro por vez e compare o resultado no histograma e nos realces e sombras com textura. Registre o que mudou visualmente e por quê. Repita o exercício com outra luz antes de considerar o resultado uma técnica confiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "trave"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "editorial-exposure-manual-panorama-consistency",
+      "type": "checklist",
+      "editorialStatus": "needsReview",
+      "canonicalLocale": "en",
+      "version": 1,
+      "updatedAt": "2026-09-17T11:40:00Z",
+      "category": "exposure",
+      "difficulty": "intermediate",
+      "premium": false,
+      "tags": [
+        "tag-exposure",
+        "tag-landscape",
+        "tag-intermediate"
+      ],
+      "sourceIds": [
+        "source-framelab-original-catalog"
+      ],
+      "coverAssetId": "asset-cover-exposure",
+      "translations": [
+        {
+          "locale": "en",
+          "title": "Keep panorama exposure consistent",
+          "summary": "Before a panorama, switch to manual exposure and lock white balance, focus and aperture; sweep the whole scene first to confirm the brightest frame still retains important highlights.",
+          "body": "Before a panorama, switch to manual exposure and lock white balance, focus and aperture; sweep the whole scene first to confirm the brightest frame still retains important highlights. Work with a fixed subject and composition so the exposure decision is the only important variable. Make a reference frame, change one setting at a time, and compare the result on the histogram and in textured highlights and shadows. Record what changed visually and why. Repeat the exercise under different light before treating the result as a dependable technique.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposure",
+            "keep"
+          ]
+        },
+        {
+          "locale": "it",
+          "title": "Mantieni coerente l’esposizione nel panorama",
+          "summary": "Prima di un panorama passa in manuale e blocca bilanciamento del bianco, fuoco e diaframma; percorri prima tutta la scena per verificare che il fotogramma più luminoso conservi le alte luci importanti.",
+          "body": "Prima di un panorama passa in manuale e blocca bilanciamento del bianco, fuoco e diaframma; percorri prima tutta la scena per verificare che il fotogramma più luminoso conservi le alte luci importanti. Lavora con soggetto e inquadratura fissi, così la decisione sull’esposizione resta l’unica variabile importante. Realizza uno scatto di riferimento, modifica un solo parametro alla volta e confronta il risultato nell’istogramma e nelle alte luci e ombre con texture. Annota cosa cambia visivamente e perché. Ripeti l’esercizio con una luce diversa prima di considerare il risultato una tecnica affidabile.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "esposizione",
+            "mantieni"
+          ]
+        },
+        {
+          "locale": "es",
+          "title": "Mantén constante la exposición del panorama",
+          "summary": "Antes de un panorama pasa a manual y bloquea balance de blancos, enfoque y apertura; recorre primero toda la escena para comprobar que el encuadre más luminoso conserva las altas luces importantes.",
+          "body": "Antes de un panorama pasa a manual y bloquea balance de blancos, enfoque y apertura; recorre primero toda la escena para comprobar que el encuadre más luminoso conserva las altas luces importantes. Trabaja con el sujeto y el encuadre fijos para que la decisión de exposición sea la única variable importante. Haz una toma de referencia, cambia un solo ajuste cada vez y compara el resultado en el histograma y en las luces y sombras con textura. Anota qué cambia visualmente y por qué. Repite el ejercicio con otra luz antes de considerar el resultado una técnica fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposición",
+            "mantén"
+          ]
+        },
+        {
+          "locale": "fr",
+          "title": "Gardez une exposition cohérente pour le panorama",
+          "summary": "Avant un panorama, passez en manuel et verrouillez balance des blancs, mise au point et ouverture ; balayez d’abord toute la scène pour vérifier que l’image la plus claire conserve les hautes lumières importantes.",
+          "body": "Avant un panorama, passez en manuel et verrouillez balance des blancs, mise au point et ouverture ; balayez d’abord toute la scène pour vérifier que l’image la plus claire conserve les hautes lumières importantes. Travaillez avec un sujet et un cadrage fixes afin que la décision d’exposition reste la seule variable importante. Réalisez une image de référence, ne changez qu’un réglage à la fois et comparez le résultat dans l’histogramme ainsi que dans les hautes lumières et les ombres texturées. Notez ce qui change visuellement et pourquoi. Recommencez sous une autre lumière avant d’en faire une méthode fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposition",
+            "gardez"
+          ]
+        },
+        {
+          "locale": "de",
+          "title": "Halte die Panorama-Belichtung konstant",
+          "summary": "Wechsle vor einem Panorama zu manueller Belichtung und fixiere Weißabgleich, Fokus und Blende; schwenke die Szene zuerst vollständig ab, um die wichtigen Lichter im hellsten Bild zu prüfen.",
+          "body": "Wechsle vor einem Panorama zu manueller Belichtung und fixiere Weißabgleich, Fokus und Blende; schwenke die Szene zuerst vollständig ab, um die wichtigen Lichter im hellsten Bild zu prüfen. Arbeite mit festem Motiv und Bildausschnitt, damit die Belichtungsentscheidung die einzige wichtige Variable bleibt. Erstelle eine Referenzaufnahme, ändere jeweils nur einen Wert und vergleiche Histogramm, strukturierte Lichter und Schatten. Notiere, was sich sichtbar verändert und warum. Wiederhole die Übung bei anderem Licht, bevor du das Ergebnis als verlässliche Technik übernimmst.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "belichtung",
+            "halte"
+          ]
+        },
+        {
+          "locale": "pt",
+          "title": "Mantém a exposição consistente no panorama",
+          "summary": "Antes de um panorama passa para exposição manual e fixa balanço de brancos, foco e abertura; percorre primeiro toda a cena para confirmar que a imagem mais clara mantém as altas luzes importantes.",
+          "body": "Antes de um panorama passa para exposição manual e fixa balanço de brancos, foco e abertura; percorre primeiro toda a cena para confirmar que a imagem mais clara mantém as altas luzes importantes. Trabalha com assunto e enquadramento fixos para que a decisione de exposição seja a única variável importante. Faz uma imagem de referência, altera apenas um parâmetro de cada vez e compara o resultado no histograma e nas altas luzes e sombras com textura. Regista o que mudou visualmente e porquê. Repete o exercício com outra luz antes de o considerar uma técnica fiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "mantém"
+          ]
+        },
+        {
+          "locale": "pt-BR",
+          "title": "Mantenha a exposição consistente no panorama",
+          "summary": "Antes de um panorama passe para exposição manual e trave balanço de branco, foco e abertura; percorra primeiro toda a cena para confirmar que o quadro mais claro mantém os realces importantes.",
+          "body": "Antes de um panorama passe para exposição manual e trave balanço de branco, foco e abertura; percorra primeiro toda a cena para confirmar que o quadro mais claro mantém os realces importantes. Trabalhe com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faça uma imagem de referência, altere apenas um parâmetro por vez e compare o resultado no histograma e nos realces e sombras com textura. Registre o que mudou visualmente e por quê. Repita o exercício com outra luz antes de considerar o resultado uma técnica confiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "mantenha"
+          ]
+        }
+      ]
+    }
+  ]
+}

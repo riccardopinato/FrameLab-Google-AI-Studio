@@ -1,0 +1,499 @@
+{
+  "formatVersion": "1.0",
+  "batchId": "step-9c-a1-exposure-01",
+  "tags": [
+    {
+      "id": "tag-advanced",
+      "code": "advanced",
+      "labels": {
+        "en": "Advanced",
+        "it": "avanzato",
+        "es": "avanzado",
+        "fr": "avancé",
+        "de": "Fortgeschritten",
+        "pt": "avançado",
+        "pt-BR": "avançado"
+      }
+    }
+  ],
+  "contents": [
+    {
+      "id": "editorial-exposure-read-histogram-highlights",
+      "type": "technique",
+      "editorialStatus": "needsReview",
+      "canonicalLocale": "en",
+      "version": 1,
+      "updatedAt": "2026-09-17T11:40:00Z",
+      "category": "exposure",
+      "difficulty": "beginner",
+      "premium": false,
+      "tags": [
+        "tag-exposure",
+        "tag-beginner"
+      ],
+      "sourceIds": [
+        "source-framelab-original-catalog"
+      ],
+      "coverAssetId": "asset-cover-exposure",
+      "translations": [
+        {
+          "locale": "en",
+          "title": "Read the histogram for highlight clipping",
+          "summary": "Use the right edge of the histogram to check whether important bright texture is being clipped, then reduce exposure only as much as needed.",
+          "body": "Use the right edge of the histogram to check whether important bright texture is being clipped, then reduce exposure only as much as needed. Work with a fixed subject and composition so the exposure decision is the only important variable. Make a reference frame, change one setting at a time, and compare the result on the histogram and in textured highlights and shadows. Record what changed visually and why. Repeat the exercise under different light before treating the result as a dependable technique.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposure",
+            "read"
+          ]
+        },
+        {
+          "locale": "it",
+          "title": "Leggi l’istogramma per controllare le alte luci",
+          "summary": "Usa il bordo destro dell’istogramma per capire se la texture importante nelle zone chiare viene tagliata, poi riduci l’esposizione solo quanto serve.",
+          "body": "Usa il bordo destro dell’istogramma per capire se la texture importante nelle zone chiare viene tagliata, poi riduci l’esposizione solo quanto serve. Lavora con soggetto e inquadratura fissi, così la decisione sull’esposizione resta l’unica variabile importante. Realizza uno scatto di riferimento, modifica un solo parametro alla volta e confronta il risultato nell’istogramma e nelle alte luci e ombre con texture. Annota cosa cambia visivamente e perché. Ripeti l’esercizio con una luce diversa prima di considerare il risultato una tecnica affidabile.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "esposizione",
+            "leggi"
+          ]
+        },
+        {
+          "locale": "es",
+          "title": "Lee el histograma para controlar las altas luces",
+          "summary": "Usa el borde derecho del histograma para comprobar si se pierde textura importante en las luces y reduce la exposición solo lo necesario.",
+          "body": "Usa el borde derecho del histograma para comprobar si se pierde textura importante en las luces y reduce la exposición solo lo necesario. Trabaja con el sujeto y el encuadre fijos para que la decisión de exposición sea la única variable importante. Haz una toma de referencia, cambia un solo ajuste cada vez y compara el resultado en el histograma y en las luces y sombras con textura. Anota qué cambia visualmente y por qué. Repite el ejercicio con otra luz antes de considerar el resultado una técnica fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposición",
+            "lee"
+          ]
+        },
+        {
+          "locale": "fr",
+          "title": "Lisez l’histogramme pour surveiller les hautes lumières",
+          "summary": "Utilisez le bord droit de l’histogramme pour vérifier si une texture claire importante est écrêtée, puis réduisez l’exposition seulement si nécessaire.",
+          "body": "Utilisez le bord droit de l’histogramme pour vérifier si une texture claire importante est écrêtée, puis réduisez l’exposition seulement si nécessaire. Travaillez avec un sujet et un cadrage fixes afin que la décision d’exposition reste la seule variable importante. Réalisez une image de référence, ne changez qu’un réglage à la fois et comparez le résultat dans l’histogramme ainsi que dans les hautes lumières et les ombres texturées. Notez ce qui change visuellement et pourquoi. Recommencez sous une autre lumière avant d’en faire une méthode fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposition",
+            "lisez"
+          ]
+        },
+        {
+          "locale": "de",
+          "title": "Lies das Histogramm für sichere Lichter",
+          "summary": "Nutze den rechten Rand des Histogramms, um ausgefressene wichtige Lichtstruktur zu erkennen, und reduziere die Belichtung nur so weit wie nötig.",
+          "body": "Nutze den rechten Rand des Histogramms, um ausgefressene wichtige Lichtstruktur zu erkennen, und reduziere die Belichtung nur so weit wie nötig. Arbeite mit festem Motiv und Bildausschnitt, damit die Belichtungsentscheidung die einzige wichtige Variable bleibt. Erstelle eine Referenzaufnahme, ändere jeweils nur einen Wert und vergleiche Histogramm, strukturierte Lichter und Schatten. Notiere, was sich sichtbar verändert und warum. Wiederhole die Übung bei anderem Licht, bevor du das Ergebnis als verlässliche Technik übernimmst.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "belichtung",
+            "lies"
+          ]
+        },
+        {
+          "locale": "pt",
+          "title": "Lê o histograma para controlar as altas luzes",
+          "summary": "Usa a margem direita do histograma para verificar se a textura importante nas zonas claras está a ser cortada e reduz a exposição apenas o necessário.",
+          "body": "Usa a margem direita do histograma para verificar se a textura importante nas zonas claras está a ser cortada e reduz a exposição apenas o necessário. Trabalha com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faz uma imagem de referência, altera apenas um parâmetro de cada vez e compara o resultado no histograma e nas altas luzes e sombras com textura. Regista o que mudou visualmente e porquê. Repete o exercício com outra luz antes de o considerar uma técnica fiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "lê"
+          ]
+        },
+        {
+          "locale": "pt-BR",
+          "title": "Leia o histograma para controlar os realces",
+          "summary": "Use a borda direita do histograma para verificar se a textura importante nos realces está estourando e reduza a exposição apenas o necessário.",
+          "body": "Use a borda direita do histograma para verificar se a textura importante nos realces está estourando e reduza a exposição apenas o necessário. Trabalhe com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faça uma imagem de referência, altere apenas um parâmetro por vez e compare o resultado no histograma e nos realces e sombras com textura. Registre o que mudou visualmente e por quê. Repita o exercício com outra luz antes de considerar o resultado uma técnica confiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "leia"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "editorial-exposure-compensate-backlight",
+      "type": "technique",
+      "editorialStatus": "needsReview",
+      "canonicalLocale": "en",
+      "version": 1,
+      "updatedAt": "2026-09-17T11:40:00Z",
+      "category": "exposure",
+      "difficulty": "intermediate",
+      "premium": false,
+      "tags": [
+        "tag-exposure",
+        "tag-light",
+        "tag-intermediate"
+      ],
+      "sourceIds": [
+        "source-framelab-original-catalog"
+      ],
+      "coverAssetId": "asset-cover-exposure",
+      "translations": [
+        {
+          "locale": "en",
+          "title": "Compensate deliberately in backlight",
+          "summary": "Compare 0 EV, +0.7 EV and +1.3 EV in a backlit scene and choose the correction from the subject/background priority rather than from a fixed rule.",
+          "body": "Compare 0 EV, +0.7 EV and +1.3 EV in a backlit scene and choose the correction from the subject/background priority rather than from a fixed rule. Work with a fixed subject and composition so the exposure decision is the only important variable. Make a reference frame, change one setting at a time, and compare the result on the histogram and in textured highlights and shadows. Record what changed visually and why. Repeat the exercise under different light before treating the result as a dependable technique.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposure",
+            "compensate"
+          ]
+        },
+        {
+          "locale": "it",
+          "title": "Compensa con criterio nel controluce",
+          "summary": "Confronta 0 EV, +0,7 EV e +1,3 EV in controluce e scegli la correzione in base alla priorità fra soggetto e sfondo, non a una regola fissa.",
+          "body": "Confronta 0 EV, +0,7 EV e +1,3 EV in controluce e scegli la correzione in base alla priorità fra soggetto e sfondo, non a una regola fissa. Lavora con soggetto e inquadratura fissi, così la decisione sull’esposizione resta l’unica variabile importante. Realizza uno scatto di riferimento, modifica un solo parametro alla volta e confronta il risultato nell’istogramma e nelle alte luci e ombre con texture. Annota cosa cambia visivamente e perché. Ripeti l’esercizio con una luce diversa prima di considerare il risultato una tecnica affidabile.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "esposizione",
+            "compensa"
+          ]
+        },
+        {
+          "locale": "es",
+          "title": "Compensa con criterio en contraluz",
+          "summary": "Compara 0 EV, +0,7 EV e +1,3 EV en contraluz y elige la corrección según la prioridad entre sujeto y fondo, no por una regla fija.",
+          "body": "Compara 0 EV, +0,7 EV e +1,3 EV en contraluz y elige la corrección según la prioridad entre sujeto y fondo, no por una regla fija. Trabaja con el sujeto y el encuadre fijos para que la decisión de exposición sea la única variable importante. Haz una toma de referencia, cambia un solo ajuste cada vez y compara el resultado en el histograma y en las luces y sombras con textura. Anota qué cambia visualmente y por qué. Repite el ejercicio con otra luz antes de considerar el resultado una técnica fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposición",
+            "compensa"
+          ]
+        },
+        {
+          "locale": "fr",
+          "title": "Compensez avec intention en contre-jour",
+          "summary": "Comparez 0 EV, +0,7 EV et +1,3 EV en contre-jour et choisissez la correction selon la priorité entre sujet et arrière-plan, pas selon une règle fixe.",
+          "body": "Comparez 0 EV, +0,7 EV et +1,3 EV en contre-jour et choisissez la correction selon la priorité entre sujet et arrière-plan, pas selon une règle fixe. Travaillez avec un sujet et un cadrage fixes afin que la décision d’exposition reste la seule variable importante. Réalisez une image de référence, ne changez qu’un réglage à la fois et comparez le résultat dans l’histogramme ainsi que dans les hautes lumières et les ombres texturées. Notez ce qui change visuellement et pourquoi. Recommencez sous une autre lumière avant d’en faire une méthode fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposition",
+            "compensez"
+          ]
+        },
+        {
+          "locale": "de",
+          "title": "Korrigiere Gegenlicht bewusst",
+          "summary": "Vergleiche bei Gegenlicht 0 EV, +0,7 EV und +1,3 EV und wähle die Korrektur nach der Priorität von Motiv und Hintergrund statt nach einer festen Regel.",
+          "body": "Vergleiche bei Gegenlicht 0 EV, +0,7 EV und +1,3 EV und wähle die Korrektur nach der Priorität von Motiv und Hintergrund statt nach einer festen Regel. Arbeite mit festem Motiv und Bildausschnitt, damit die Belichtungsentscheidung die einzige wichtige Variable bleibt. Erstelle eine Referenzaufnahme, ändere jeweils nur einen Wert und vergleiche Histogramm, strukturierte Lichter und Schatten. Notiere, was sich sichtbar verändert und warum. Wiederhole die Übung bei anderem Licht, bevor du das Ergebnis als verlässliche Technik übernimmst.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "belichtung",
+            "korrigiere"
+          ]
+        },
+        {
+          "locale": "pt",
+          "title": "Compensa de forma consciente em contraluz",
+          "summary": "Compara 0 EV, +0,7 EV e +1,3 EV em contraluz e escolhe a correção segundo a prioridade entre assunto e fundo, não por uma regra fixa.",
+          "body": "Compara 0 EV, +0,7 EV e +1,3 EV em contraluz e escolhe a correção segundo a prioridade entre assunto e fundo, não por uma regra fixa. Trabalha com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faz uma imagem de referência, altera apenas um parâmetro de cada vez e compara o resultado no histograma e nas altas luzes e sombras com textura. Regista o que mudou visualmente e porquê. Repete o exercício com outra luz antes de o considerar uma técnica fiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "compensa"
+          ]
+        },
+        {
+          "locale": "pt-BR",
+          "title": "Compense com intenção no contraluz",
+          "summary": "Compare 0 EV, +0,7 EV e +1,3 EV no contraluz e escolha a correção conforme a prioridade entre assunto e fundo, não por uma regra fixa.",
+          "body": "Compare 0 EV, +0,7 EV e +1,3 EV no contraluz e escolha a correção conforme a prioridade entre assunto e fundo, não por uma regra fixa. Trabalhe com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faça uma imagem de referência, altere apenas um parâmetro por vez e compare o resultado no histograma e nos realces e sombras com textura. Registre o que mudou visualmente e por quê. Repita o exercício com outra luz antes de considerar o resultado uma técnica confiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "compense"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "editorial-exposure-protect-important-highlights",
+      "type": "commonMistake",
+      "editorialStatus": "needsReview",
+      "canonicalLocale": "en",
+      "version": 1,
+      "updatedAt": "2026-09-17T11:40:00Z",
+      "category": "exposure",
+      "difficulty": "intermediate",
+      "premium": false,
+      "tags": [
+        "tag-exposure",
+        "tag-light",
+        "tag-intermediate"
+      ],
+      "sourceIds": [
+        "source-framelab-original-catalog"
+      ],
+      "coverAssetId": "asset-cover-exposure",
+      "translations": [
+        {
+          "locale": "en",
+          "title": "Do not save every highlight at any cost",
+          "summary": "Distinguish meaningful bright texture from unimportant specular highlights; protect the first without making the subject muddy just to save the second.",
+          "body": "Distinguish meaningful bright texture from unimportant specular highlights; protect the first without making the subject muddy just to save the second. Work with a fixed subject and composition so the exposure decision is the only important variable. Make a reference frame, change one setting at a time, and compare the result on the histogram and in textured highlights and shadows. Record what changed visually and why. Repeat the exercise under different light before treating the result as a dependable technique.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposure",
+            "do"
+          ]
+        },
+        {
+          "locale": "it",
+          "title": "Non salvare ogni alta luce a qualsiasi costo",
+          "summary": "Distingui la texture luminosa importante dai riflessi speculari irrilevanti; proteggi la prima senza rendere spento il soggetto solo per salvare i secondi.",
+          "body": "Distingui la texture luminosa importante dai riflessi speculari irrilevanti; proteggi la prima senza rendere spento il soggetto solo per salvare i secondi. Lavora con soggetto e inquadratura fissi, così la decisione sull’esposizione resta l’unica variabile importante. Realizza uno scatto di riferimento, modifica un solo parametro alla volta e confronta il risultato nell’istogramma e nelle alte luci e ombre con texture. Annota cosa cambia visivamente e perché. Ripeti l’esercizio con una luce diversa prima di considerare il risultato una tecnica affidabile.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "esposizione",
+            "non"
+          ]
+        },
+        {
+          "locale": "es",
+          "title": "No salves todas las altas luces a cualquier precio",
+          "summary": "Distingue la textura clara importante de los reflejos especulares irrelevantes; protege la primera sin apagar el sujeto solo para salvar los segundos.",
+          "body": "Distingue la textura clara importante de los reflejos especulares irrelevantes; protege la primera sin apagar el sujeto solo para salvar los segundos. Trabaja con el sujeto y el encuadre fijos para que la decisión de exposición sea la única variable importante. Haz una toma de referencia, cambia un solo ajuste cada vez y compara el resultado en el histograma y en las luces y sombras con textura. Anota qué cambia visualmente y por qué. Repite el ejercicio con otra luz antes de considerar el resultado una técnica fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposición",
+            "no"
+          ]
+        },
+        {
+          "locale": "fr",
+          "title": "Ne sauvez pas toutes les hautes lumières à tout prix",
+          "summary": "Distinguez la texture claire importante des reflets spéculaires sans intérêt ; protégez la première sans assombrir le sujet uniquement pour sauver les seconds.",
+          "body": "Distinguez la texture claire importante des reflets spéculaires sans intérêt ; protégez la première sans assombrir le sujet uniquement pour sauver les seconds. Travaillez avec un sujet et un cadrage fixes afin que la décision d’exposition reste la seule variable importante. Réalisez une image de référence, ne changez qu’un réglage à la fois et comparez le résultat dans l’histogramme ainsi que dans les hautes lumières et les ombres texturées. Notez ce qui change visuellement et pourquoi. Recommencez sous une autre lumière avant d’en faire une méthode fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposition",
+            "ne"
+          ]
+        },
+        {
+          "locale": "de",
+          "title": "Rette nicht jedes Licht um jeden Preis",
+          "summary": "Unterscheide wichtige helle Struktur von unwichtigen Glanzlichtern; schütze die erste, ohne das Motiv nur für die zweiten unnötig dunkel zu machen.",
+          "body": "Unterscheide wichtige helle Struktur von unwichtigen Glanzlichtern; schütze die erste, ohne das Motiv nur für die zweiten unnötig dunkel zu machen. Arbeite mit festem Motiv und Bildausschnitt, damit die Belichtungsentscheidung die einzige wichtige Variable bleibt. Erstelle eine Referenzaufnahme, ändere jeweils nur einen Wert und vergleiche Histogramm, strukturierte Lichter und Schatten. Notiere, was sich sichtbar verändert und warum. Wiederhole die Übung bei anderem Licht, bevor du das Ergebnis als verlässliche Technik übernimmst.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "belichtung",
+            "rette"
+          ]
+        },
+        {
+          "locale": "pt",
+          "title": "Não protejas todas as altas luzes a qualquer custo",
+          "summary": "Distingue textura clara importante de reflexos especulares sem interesse; protege a primeira sem tornar o assunto baço apenas para salvar os segundos.",
+          "body": "Distingue textura clara importante de reflexos especulares sem interesse; protege a primeira sem tornar o assunto baço apenas para salvar os segundos. Trabalha com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faz uma imagem de referência, altera apenas um parâmetro de cada vez e compara o resultado no histograma e nas altas luzes e sombras com textura. Regista o que mudou visualmente e porquê. Repete o exercício com outra luz antes de o considerar uma técnica fiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "não"
+          ]
+        },
+        {
+          "locale": "pt-BR",
+          "title": "Não proteja todo realce a qualquer custo",
+          "summary": "Diferencie textura clara importante de brilhos especulares sem relevância; proteja a primeira sem deixar o assunto sem vida só para salvar os segundos.",
+          "body": "Diferencie textura clara importante de brilhos especulares sem relevância; proteja a primeira sem deixar o assunto sem vida só para salvar os segundos. Trabalhe com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faça uma imagem de referência, altere apenas um parâmetro por vez e compare o resultado no histograma e nos realces e sombras com textura. Registre o que mudou visualmente e por quê. Repita o exercício com outra luz antes de considerar o resultado uma técnica confiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "não"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "editorial-exposure-bracket-static-contrast",
+      "type": "guide",
+      "editorialStatus": "needsReview",
+      "canonicalLocale": "en",
+      "version": 1,
+      "updatedAt": "2026-09-17T11:40:00Z",
+      "category": "exposure",
+      "difficulty": "intermediate",
+      "premium": false,
+      "tags": [
+        "tag-exposure",
+        "tag-intermediate"
+      ],
+      "sourceIds": [
+        "source-framelab-original-catalog"
+      ],
+      "coverAssetId": "asset-cover-exposure",
+      "translations": [
+        {
+          "locale": "en",
+          "title": "Bracket a static high-contrast scene",
+          "summary": "Make a controlled sequence around the metered exposure, roughly at −2 EV, 0 EV and +2 EV, keeping aperture and focus fixed so the files remain comparable.",
+          "body": "Make a controlled sequence around the metered exposure, roughly at −2 EV, 0 EV and +2 EV, keeping aperture and focus fixed so the files remain comparable. Work with a fixed subject and composition so the exposure decision is the only important variable. Make a reference frame, change one setting at a time, and compare the result on the histogram and in textured highlights and shadows. Record what changed visually and why. Repeat the exercise under different light before treating the result as a dependable technique.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposure",
+            "bracket"
+          ]
+        },
+        {
+          "locale": "it",
+          "title": "Fai bracketing in una scena statica ad alto contrasto",
+          "summary": "Realizza una sequenza controllata circa a −2 EV, 0 EV e +2 EV mantenendo diaframma e fuoco fissi, così i file restano realmente confrontabili.",
+          "body": "Realizza una sequenza controllata circa a −2 EV, 0 EV e +2 EV mantenendo diaframma e fuoco fissi, così i file restano realmente confrontabili. Lavora con soggetto e inquadratura fissi, così la decisione sull’esposizione resta l’unica variabile importante. Realizza uno scatto di riferimento, modifica un solo parametro alla volta e confronta il risultato nell’istogramma e nelle alte luci e ombre con texture. Annota cosa cambia visivamente e perché. Ripeti l’esercizio con una luce diversa prima di considerare il risultato una tecnica affidabile.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "esposizione",
+            "fai"
+          ]
+        },
+        {
+          "locale": "es",
+          "title": "Haz bracketing en una escena estática de alto contraste",
+          "summary": "Realiza una secuencia controlada aproximadamente a −2 EV, 0 EV e +2 EV manteniendo apertura y enfoque fijos para que los archivos sean comparables.",
+          "body": "Realiza una secuencia controlada aproximadamente a −2 EV, 0 EV e +2 EV manteniendo apertura y enfoque fijos para que los archivos sean comparables. Trabaja con el sujeto y el encuadre fijos para que la decisión de exposición sea la única variable importante. Haz una toma de referencia, cambia un solo ajuste cada vez y compara el resultado en el histograma y en las luces y sombras con textura. Anota qué cambia visualmente y por qué. Repite el ejercicio con otra luz antes de considerar el resultado una técnica fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposición",
+            "haz"
+          ]
+        },
+        {
+          "locale": "fr",
+          "title": "Bracketez une scène statique très contrastée",
+          "summary": "Réalisez une série contrôlée autour de −2 EV, 0 EV et +2 EV en gardant ouverture et mise au point fixes pour que les fichiers restent comparables.",
+          "body": "Réalisez une série contrôlée autour de −2 EV, 0 EV et +2 EV en gardant ouverture et mise au point fixes pour que les fichiers restent comparables. Travaillez avec un sujet et un cadrage fixes afin que la décision d’exposition reste la seule variable importante. Réalisez une image de référence, ne changez qu’un réglage à la fois et comparez le résultat dans l’histogramme ainsi que dans les hautes lumières et les ombres texturées. Notez ce qui change visuellement et pourquoi. Recommencez sous une autre lumière avant d’en faire une méthode fiable.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposition",
+            "bracketez"
+          ]
+        },
+        {
+          "locale": "de",
+          "title": "Belichtungsreihe für statische Kontrastszenen",
+          "summary": "Erstelle eine kontrollierte Reihe mit ungefähr −2 EV, 0 EV und +2 EV und halte Blende sowie Fokus konstant, damit die Dateien vergleichbar bleiben.",
+          "body": "Erstelle eine kontrollierte Reihe mit ungefähr −2 EV, 0 EV und +2 EV und halte Blende sowie Fokus konstant, damit die Dateien vergleichbar bleiben. Arbeite mit festem Motiv und Bildausschnitt, damit die Belichtungsentscheidung die einzige wichtige Variable bleibt. Erstelle eine Referenzaufnahme, ändere jeweils nur einen Wert und vergleiche Histogramm, strukturierte Lichter und Schatten. Notiere, was sich sichtbar verändert und warum. Wiederhole die Übung bei anderem Licht, bevor du das Ergebnis als verlässliche Technik übernimmst.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "belichtung",
+            "belichtungsreihe"
+          ]
+        },
+        {
+          "locale": "pt",
+          "title": "Faz bracketing numa cena estática de alto contraste",
+          "summary": "Faz uma sequência controlada aproximadamente a −2 EV, 0 EV e +2 EV mantendo abertura e foco fixos para que os ficheiros continuem comparáveis.",
+          "body": "Faz uma sequência controlada aproximadamente a −2 EV, 0 EV e +2 EV mantendo abertura e foco fixos para que os ficheiros continuem comparáveis. Trabalha com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faz uma imagem de referência, altera apenas um parâmetro de cada vez e compara o resultado no histograma e nas altas luzes e sombras com textura. Regista o que mudou visualmente e porquê. Repete o exercício com outra luz antes de o considerar uma técnica fiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "faz"
+          ]
+        },
+        {
+          "locale": "pt-BR",
+          "title": "Faça bracketing em uma cena estática de alto contraste",
+          "summary": "Faça uma sequência controlada aproximadamente em −2 EV, 0 EV e +2 EV mantendo abertura e foco fixos para que os arquivos continuem comparáveis.",
+          "body": "Faça uma sequência controlada aproximadamente em −2 EV, 0 EV e +2 EV mantendo abertura e foco fixos para que os arquivos continuem comparáveis. Trabalhe com assunto e enquadramento fixos para que a decisão de exposição seja a única variável importante. Faça uma imagem de referência, altere apenas um parâmetro por vez e compare o resultado no histograma e nos realces e sombras com textura. Registre o que mudou visualmente e por quê. Repita o exercício com outra luz antes de considerar o resultado uma técnica confiável.",
+          "status": "needsReview",
+          "method": "human",
+          "sourceVersion": 1,
+          "reviewedAt": null,
+          "searchTerms": [
+            "exposição",
+            "faça"
+          ]
+        }
+      ]
+    }
+  ]
+}

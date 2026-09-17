@@ -1,11 +1,28 @@
-<div align="center">
+# FrameLab
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+FrameLab è un'app mobile offline-first per fotografi aspiranti, intermedi e avanzati. Trasforma contenuti editoriali verificati in consigli pratici, idee per scattare, sfide e strumenti fotografici.
 
-  <h1>Built with AI Studio</h2>
+## Stato del progetto
 
-  <p>The fastest path from prompt to production with Gemini.</p>
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
 
-</div>
+## Obiettivo dell'MVP
+
+Offrire onboarding, home personalizzata, catalogo consultabile offline, dettaglio contenuto, archivio personale e profilo fotografico. L'MVP è progettato per accogliere in seguito sincronizzazione cloud, acquisti, pubblicità e analisi AI delle fotografie.
+
+## Documentazione
+
+- [Product bible](PRODUCT_BIBLE.md)
+- [Roadmap](ROADMAP.md)
+- [Architettura](ARCHITECTURE.md)
+- [Design system](DESIGN_SYSTEM.md)
+- [Direzione visiva e motion](VISUAL_DIRECTION.md)
+- [Modello dei contenuti](CONTENT_MODEL.md)
+- [Pipeline editoriale offline](EDITORIAL_PIPELINE.md)
+- [Schema dati](DATABASE_SCHEMA.md)
+- [Monetizzazione](MONETIZATION.md)
+- [Sicurezza](SECURITY.md)
+- [Strategia di test](TEST_STRATEGY.md)
+- [Checklist di rilascio](RELEASE_CHECKLIST.md)
+
+Prima di contribuire, leggere [AGENTS.md](AGENTS.md) e [PROJECT_RULES.md](PROJECT_RULES.md).

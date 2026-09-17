@@ -1,0 +1,299 @@
+{
+  "@@locale": "it",
+  "appTitle": "FrameLab",
+  "navHome": "Home",
+  "navExplore": "Esplora",
+  "navIdeas": "Idee",
+  "navLibrary": "Archivio",
+  "navProfile": "Profilo",
+  "homePlaceholderTitle": "Il tuo spazio fotografico sta prendendo forma",
+  "homePlaceholderDescription": "L'esperienza Home arriverà in un futuro aggiornamento.",
+  "explorePlaceholderTitle": "Esplora arriverà presto",
+  "explorePlaceholderDescription": "Qui appariranno contenuti fotografici da scoprire.",
+  "ideasPlaceholderTitle": "Le idee arriveranno presto",
+  "ideasPlaceholderDescription": "Qui appariranno proposte fotografiche personalizzate.",
+  "libraryPlaceholderTitle": "Il tuo archivio arriverà presto",
+  "libraryPlaceholderDescription": "Qui appariranno ispirazioni e note salvate.",
+  "libraryLoading": "Caricamento contenuti salvati",
+  "libraryEmptyTitle": "Nessun contenuto salvato",
+  "libraryEmptyDescription": "Salva un contenuto dal catalogo per ritrovarlo qui.",
+  "libraryErrorTitle": "Archivio non disponibile",
+  "libraryErrorDescription": "Riprova a caricare i contenuti salvati.",
+  "libraryCardSemantics": "Apri contenuto salvato: {title}",
+  "@libraryCardSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePlaceholderTitle": "Il tuo profilo arriverà presto",
+  "profilePlaceholderDescription": "Qui appariranno preferenze e percorso fotografico.",
+  "navigationLabel": "Navigazione principale",
+  "onboardingTitle": "Configura il tuo profilo fotografico",
+  "onboardingDescription": "Scegli preferenze modificabili in qualsiasi momento.",
+  "onboardingContinue": "Salva preferenze",
+  "profileTitle": "Il tuo profilo",
+  "profileDescription": "Queste preferenze influenzeranno i suggerimenti futuri.",
+  "profileSave": "Salva modifiche",
+  "profileSkillLevel": "Livello di esperienza",
+  "skillBeginner": "Principiante",
+  "skillIntermediate": "Intermedio",
+  "skillAdvanced": "Avanzato",
+  "profileTopics": "Interessi fotografici",
+  "topicPortrait": "Ritratto",
+  "topicLandscape": "Paesaggio",
+  "topicStreet": "Street",
+  "topicMacro": "Macro",
+  "topicNight": "Fotografia notturna",
+  "topicSmartphone": "Smartphone",
+  "profileLearningGoals": "Obiettivi di apprendimento",
+  "goalComposition": "Composizione",
+  "goalLight": "Luce",
+  "goalTechnique": "Tecnica fotografica",
+  "goalEditing": "Editing",
+  "profileLanguage": "Lingua dell'app",
+  "languageDevice": "Usa la lingua del dispositivo",
+  "languageManual": "Scegli una lingua",
+  "languageSelectionLabel": "Lingua",
+  "languageEnglish": "Inglese",
+  "languageItalian": "Italiano",
+  "languageSpanish": "Spagnolo",
+  "languageFrench": "Francese",
+  "languageGerman": "Tedesco",
+  "languageBrazilianPortuguese": "Portoghese brasiliano",
+  "profileSaveError": "Non è stato possibile salvare le preferenze. Riprova.",
+  "catalogTitle": "Esplora catalogo",
+  "catalogOfflineAvailable": "Disponibile offline",
+  "catalogSearchHint": "Cerca tecniche, consigli e tag",
+  "catalogSearchSemantics": "Catalog search field",
+  "catalogSearchClear": "Clear search",
+  "catalogFiltersTitle": "Filtri",
+  "catalogFiltersButton": "Filters ({count})",
+  "@catalogFiltersButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogApplyFilters": "Applica",
+  "catalogCancel": "Annulla",
+  "catalogClearFilters": "Azzera filtri",
+  "catalogRemoveFilter": "Remove {label} filter",
+  "@catalogRemoveFilter": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogType": "Type",
+  "catalogCategory": "Category",
+  "catalogDifficulty": "Difficulty",
+  "catalogTag": "Tag",
+  "catalogTypeLabel": "Type: {value}",
+  "@catalogTypeLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogCategoryLabel": "Category: {value}",
+  "@catalogCategoryLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogDifficultyLabel": "Difficulty: {value}",
+  "@catalogDifficultyLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPremiumLabel": "Premium: {value}",
+  "@catalogPremiumLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogTagLabel": "Tag: {value}",
+  "@catalogTagLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPremium": "Premium",
+  "catalogPremiumOnly": "Solo Premium",
+  "catalogFreeOnly": "Solo gratuiti",
+  "catalogLoading": "Loading catalog",
+  "catalogLoadingMore": "Loading more",
+  "catalogLoadMore": "Carica altro",
+  "catalogRetry": "Riprova",
+  "catalogRefresh": "Refresh",
+  "catalogNextPageError": "The next page could not be loaded.",
+  "catalogEndOfResults": "End of results",
+  "catalogEmptyTitle": "No catalog items yet",
+  "catalogEmptyDescription": "Il catalogo offline non è disponibile. Riprova.",
+  "catalogNoSearchResultsTitle": "Nessun risultato",
+  "catalogNoSearchResultsDescription": "Try a different term or clear the search.",
+  "catalogNoFilterResultsTitle": "Nessun risultato con questi filtri",
+  "catalogNoFilterResultsDescription": "Remove one or more filters to broaden the catalog.",
+  "catalogErrorTitle": "Catalog unavailable",
+  "catalogErrorDescription": "The local catalog could not be loaded.",
+  "catalogCardSemantics": "Open {title}",
+  "@catalogCardSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogTypeTip": "Consiglio",
+  "catalogTypeTechnique": "Tecnica",
+  "catalogTypeCuriosity": "Curiosity",
+  "catalogTypeIdea": "Idea",
+  "catalogTypeCommonMistake": "Common mistake",
+  "catalogTypeGuide": "Guida",
+  "catalogTypeChecklist": "Checklist",
+  "catalogTypeChallenge": "Sfida",
+  "catalogTypeGlossary": "Glossary",
+  "catalogTypeHistory": "Photo history",
+  "catalogCategoryExposure": "Esposizione",
+  "catalogCategoryPortrait": "Ritratto",
+  "catalogCategoryComposition": "Composizione",
+  "catalogCategoryLowLight": "Poca luce",
+  "catalogCategoryColor": "Colore",
+  "catalogCategoryMotion": "Movimento",
+  "catalogCategoryGear": "Attrezzatura",
+  "catalogTagExposure": "Exposure",
+  "catalogTagLight": "Light",
+  "catalogTagComposition": "Composition",
+  "catalogTagStability": "Stability",
+  "catalogTagColor": "Color",
+  "catalogTagFocus": "Focus",
+  "catalogTagMetering": "Metering",
+  "catalogTagPractice": "Practice",
+  "catalogTagMotion": "Motion",
+  "catalogTagMaintenance": "Manutenzione",
+  "catalogDetailTitle": "Dettaglio contenuto",
+  "catalogDetailBack": "Torna al catalogo",
+  "catalogDetailLoading": "Caricamento contenuto",
+  "catalogDetailUnavailableTitle": "Contenuto non disponibile",
+  "catalogDetailUnavailableDescription": "Questo contenuto non è disponibile offline o non è pubblicabile.",
+  "catalogDetailErrorTitle": "Impossibile caricare il dettaglio",
+  "catalogDetailErrorDescription": "Riprova a leggere questo contenuto dal catalogo offline.",
+  "catalogDetailSave": "Salva",
+  "catalogDetailSaved": "Salvato",
+  "catalogDetailSaveError": "Impossibile aggiornare il salvataggio. Riprova.",
+  "catalogDetailOffline": "Disponibile offline",
+  "catalogDetailSources": "Fonti",
+  "catalogDetailAttribution": "Attribuzione: {value}",
+  "@catalogDetailAttribution": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogDetailLicense": "Licenza: {value}",
+  "@catalogDetailLicense": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogDetailRights": "Diritti: {value}",
+  "@catalogDetailRights": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogDetailRightsPublishable": "pubblicabile",
+  "catalogDetailRightsRestricted": "limitato",
+  "catalogDetailRightsUnknown": "sconosciuto",
+  "profileEquipment": "Attrezzatura fotografica",
+  "profileCameraBodies": "Corpi macchina",
+  "profileLenses": "Obiettivi",
+  "profileSmartphones": "Smartphone",
+  "equipmentMirrorless": "Fotocamera mirrorless",
+  "equipmentDslr": "Fotocamera DSLR",
+  "equipmentFilm": "Fotocamera analogica",
+  "equipmentPrimeLens": "Obiettivo a focale fissa",
+  "equipmentZoomLens": "Obiettivo zoom",
+  "equipmentTelephotoLens": "Teleobiettivo",
+  "equipmentIPhone": "iPhone",
+  "equipmentAndroid": "Telefono Android",
+  "homeGreeting": "Your photography, at your pace",
+  "homeLoading": "Loading personalised suggestions",
+  "homeError": "Something went wrong. Please try again.",
+  "homeIncompleteProfile": "Complete your profile to refine these suggestions.",
+  "homeChosenForYou": "Chosen for you",
+  "homeImproveIdeas": "Ideas to improve",
+  "homeForYourLevel": "Right for your level",
+  "homeOpenCatalog": "Open the full catalog",
+  "homeEmptyCatalog": "The offline catalog is currently empty.",
+  "homeEditorialFallback": "A useful editorial selection for you",
+  "homeReasonInterest": "Chosen for your photography interest",
+  "homeReasonGoal": "Can help you reach your learning goal",
+  "homeReasonLevel": "Right for your level",
+  "homeReasonEquipment": "Compatible with your equipment",
+  "libraryNoResultsTitle": "Nessun contenuto trovato",
+  "libraryNoResultsDescription": "Prova a modificare la ricerca o i filtri.",
+  "libraryClearFilters": "Cancella ricerca e filtri",
+  "librarySearchHint": "Cerca nei contenuti e nelle note",
+  "librarySearchClear": "Cancella ricerca archivio",
+  "libraryAllStatuses": "Tutti gli stati",
+  "libraryAllCollections": "Tutte le raccolte",
+  "libraryManageCollections": "Gestisci raccolte",
+  "libraryStatusToTry": "Da provare",
+  "libraryStatusTried": "Provato",
+  "libraryStatusCompleted": "Completato",
+  "libraryEditItem": "Modifica {title}",
+  "libraryStatusLabel": "Stato",
+  "libraryCollectionLabel": "Raccolta",
+  "libraryNoCollection": "Nessuna raccolta",
+  "libraryNoteLabel": "Nota personale",
+  "libraryRemoveTitle": "Rimuovere il contenuto salvato?",
+  "libraryRemoveMessage": "La nota, lo stato e l’assegnazione alla raccolta verranno eliminati.",
+  "libraryRemoveAction": "Rimuovi",
+  "libraryCancel": "Annulla",
+  "librarySaveChanges": "Salva",
+  "libraryMutationError": "Impossibile salvare la modifica. Riprova.",
+  "libraryNoCollections": "Non hai ancora creato raccolte.",
+  "libraryCollectionCount": "{count, plural, =0{Nessun elemento} =1{1 elemento} other{{count} elementi}}",
+  "libraryRenameCollection": "Rinomina raccolta",
+  "libraryDeleteCollection": "Elimina raccolta",
+  "libraryDeleteCollectionMessage": "I contenuti salvati resteranno nell’archivio senza raccolta.",
+  "libraryCreateCollection": "Nuova raccolta",
+  "libraryDone": "Fine",
+  "libraryCollectionName": "Nome raccolta",
+  "libraryConfirm": "Conferma",
+  "@libraryEditItem": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@libraryCollectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryNoNote": "Nessuna nota"
+}

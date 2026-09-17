@@ -1,0 +1,6 @@
+{
+  "name": "FrameLab",
+  "description": "An offline-first assistant for learning photography, with curated lessons, challenges, idea generator, and library.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

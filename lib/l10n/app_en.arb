@@ -1,0 +1,299 @@
+{
+  "@@locale": "en",
+  "appTitle": "FrameLab",
+  "navHome": "Home",
+  "navExplore": "Explore",
+  "navIdeas": "Ideas",
+  "navLibrary": "Library",
+  "navProfile": "Profile",
+  "homePlaceholderTitle": "Your photography space is taking shape",
+  "homePlaceholderDescription": "The Home experience will arrive in a future update.",
+  "explorePlaceholderTitle": "Explore is coming soon",
+  "explorePlaceholderDescription": "Discoverable photography content will appear here.",
+  "ideasPlaceholderTitle": "Ideas are coming soon",
+  "ideasPlaceholderDescription": "Personalized photo prompts will appear here.",
+  "libraryPlaceholderTitle": "Your library is coming soon",
+  "libraryPlaceholderDescription": "Saved inspiration and notes will appear here.",
+  "libraryLoading": "Loading saved content",
+  "libraryEmptyTitle": "No saved content yet",
+  "libraryEmptyDescription": "Save content from the catalog to find it here.",
+  "libraryErrorTitle": "Library unavailable",
+  "libraryErrorDescription": "Try loading your saved content again.",
+  "libraryCardSemantics": "Open saved content: {title}",
+  "@libraryCardSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePlaceholderTitle": "Your profile is coming soon",
+  "profilePlaceholderDescription": "Your preferences and photography journey will appear here.",
+  "navigationLabel": "Main navigation",
+  "onboardingTitle": "Set up your photography profile",
+  "onboardingDescription": "Choose preferences you can change any time.",
+  "onboardingContinue": "Save preferences",
+  "profileTitle": "Your profile",
+  "profileDescription": "These preferences shape future suggestions.",
+  "profileSave": "Save changes",
+  "profileSkillLevel": "Experience level",
+  "skillBeginner": "Beginner",
+  "skillIntermediate": "Intermediate",
+  "skillAdvanced": "Advanced",
+  "profileTopics": "Photography interests",
+  "topicPortrait": "Portrait",
+  "topicLandscape": "Landscape",
+  "topicStreet": "Street",
+  "topicMacro": "Macro",
+  "topicNight": "Night photography",
+  "topicSmartphone": "Smartphone",
+  "profileLearningGoals": "Learning goals",
+  "goalComposition": "Composition",
+  "goalLight": "Light",
+  "goalTechnique": "Camera technique",
+  "goalEditing": "Editing",
+  "profileLanguage": "App language",
+  "languageDevice": "Use device language",
+  "languageManual": "Choose a language",
+  "languageSelectionLabel": "Language",
+  "languageEnglish": "English",
+  "languageItalian": "Italian",
+  "languageSpanish": "Spanish",
+  "languageFrench": "French",
+  "languageGerman": "German",
+  "languageBrazilianPortuguese": "Brazilian Portuguese",
+  "profileSaveError": "Your preferences could not be saved. Try again.",
+  "catalogTitle": "Explore catalog",
+  "catalogOfflineAvailable": "Available offline",
+  "catalogSearchHint": "Search techniques, tips and tags",
+  "catalogSearchSemantics": "Catalog search field",
+  "catalogSearchClear": "Clear search",
+  "catalogFiltersTitle": "Filters",
+  "catalogFiltersButton": "Filters ({count})",
+  "@catalogFiltersButton": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogApplyFilters": "Apply",
+  "catalogCancel": "Cancel",
+  "catalogClearFilters": "Clear filters",
+  "catalogRemoveFilter": "Remove {label} filter",
+  "@catalogRemoveFilter": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogType": "Type",
+  "catalogCategory": "Category",
+  "catalogDifficulty": "Difficulty",
+  "catalogTag": "Tag",
+  "catalogTypeLabel": "Type: {value}",
+  "@catalogTypeLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogCategoryLabel": "Category: {value}",
+  "@catalogCategoryLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogDifficultyLabel": "Difficulty: {value}",
+  "@catalogDifficultyLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPremiumLabel": "Premium: {value}",
+  "@catalogPremiumLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogTagLabel": "Tag: {value}",
+  "@catalogTagLabel": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogPremium": "Premium",
+  "catalogPremiumOnly": "Premium only",
+  "catalogFreeOnly": "Free only",
+  "catalogLoading": "Loading catalog",
+  "catalogLoadingMore": "Loading more",
+  "catalogLoadMore": "Load more",
+  "catalogRetry": "Try again",
+  "catalogRefresh": "Refresh",
+  "catalogNextPageError": "The next page could not be loaded.",
+  "catalogEndOfResults": "End of results",
+  "catalogEmptyTitle": "No catalog items yet",
+  "catalogEmptyDescription": "The offline catalog is unavailable. Try again.",
+  "catalogNoSearchResultsTitle": "No search results",
+  "catalogNoSearchResultsDescription": "Try a different term or clear the search.",
+  "catalogNoFilterResultsTitle": "No filtered results",
+  "catalogNoFilterResultsDescription": "Remove one or more filters to broaden the catalog.",
+  "catalogErrorTitle": "Catalog unavailable",
+  "catalogErrorDescription": "The local catalog could not be loaded.",
+  "catalogCardSemantics": "Open {title}",
+  "@catalogCardSemantics": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogTypeTip": "Tip",
+  "catalogTypeTechnique": "Technique",
+  "catalogTypeCuriosity": "Curiosity",
+  "catalogTypeIdea": "Idea",
+  "catalogTypeCommonMistake": "Common mistake",
+  "catalogTypeGuide": "Guide",
+  "catalogTypeChecklist": "Checklist",
+  "catalogTypeChallenge": "Challenge",
+  "catalogTypeGlossary": "Glossary",
+  "catalogTypeHistory": "Photo history",
+  "catalogCategoryExposure": "Exposure",
+  "catalogCategoryPortrait": "Portrait",
+  "catalogCategoryComposition": "Composition",
+  "catalogCategoryLowLight": "Low light",
+  "catalogCategoryColor": "Color",
+  "catalogCategoryMotion": "Motion",
+  "catalogCategoryGear": "Gear",
+  "catalogTagExposure": "Exposure",
+  "catalogTagLight": "Light",
+  "catalogTagComposition": "Composition",
+  "catalogTagStability": "Stability",
+  "catalogTagColor": "Color",
+  "catalogTagFocus": "Focus",
+  "catalogTagMetering": "Metering",
+  "catalogTagPractice": "Practice",
+  "catalogTagMotion": "Motion",
+  "catalogTagMaintenance": "Maintenance",
+  "catalogDetailTitle": "Content detail",
+  "catalogDetailBack": "Back to catalog",
+  "catalogDetailLoading": "Loading content",
+  "catalogDetailUnavailableTitle": "Content unavailable",
+  "catalogDetailUnavailableDescription": "This content is not available offline or is not publishable.",
+  "catalogDetailErrorTitle": "Detail unavailable",
+  "catalogDetailErrorDescription": "Try reading this content again from the offline catalog.",
+  "catalogDetailSave": "Save",
+  "catalogDetailSaved": "Saved",
+  "catalogDetailSaveError": "The saved state could not be updated. Try again.",
+  "catalogDetailOffline": "Available offline",
+  "catalogDetailSources": "Sources",
+  "catalogDetailAttribution": "Attribution: {value}",
+  "@catalogDetailAttribution": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogDetailLicense": "License: {value}",
+  "@catalogDetailLicense": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogDetailRights": "Rights: {value}",
+  "@catalogDetailRights": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogDetailRightsPublishable": "publishable",
+  "catalogDetailRightsRestricted": "restricted",
+  "catalogDetailRightsUnknown": "unknown",
+  "profileEquipment": "Photography equipment",
+  "profileCameraBodies": "Camera bodies",
+  "profileLenses": "Lenses",
+  "profileSmartphones": "Smartphones",
+  "equipmentMirrorless": "Mirrorless camera",
+  "equipmentDslr": "DSLR camera",
+  "equipmentFilm": "Film camera",
+  "equipmentPrimeLens": "Prime lens",
+  "equipmentZoomLens": "Zoom lens",
+  "equipmentTelephotoLens": "Telephoto lens",
+  "equipmentIPhone": "iPhone",
+  "equipmentAndroid": "Android phone",
+  "homeGreeting": "Your photography, at your pace",
+  "homeLoading": "Loading personalised suggestions",
+  "homeError": "Something went wrong. Please try again.",
+  "homeIncompleteProfile": "Complete your profile to refine these suggestions.",
+  "homeChosenForYou": "Chosen for you",
+  "homeImproveIdeas": "Ideas to improve",
+  "homeForYourLevel": "Right for your level",
+  "homeOpenCatalog": "Open the full catalog",
+  "homeEmptyCatalog": "The offline catalog is currently empty.",
+  "homeEditorialFallback": "A useful editorial selection for you",
+  "homeReasonInterest": "Chosen for your photography interest",
+  "homeReasonGoal": "Can help you reach your learning goal",
+  "homeReasonLevel": "Right for your level",
+  "homeReasonEquipment": "Compatible with your equipment",
+  "libraryNoResultsTitle": "No saved content found",
+  "libraryNoResultsDescription": "Try changing the search or filters.",
+  "libraryClearFilters": "Clear search and filters",
+  "librarySearchHint": "Search saved content and notes",
+  "librarySearchClear": "Clear library search",
+  "libraryAllStatuses": "All statuses",
+  "libraryAllCollections": "All collections",
+  "libraryManageCollections": "Manage collections",
+  "libraryStatusToTry": "To try",
+  "libraryStatusTried": "Tried",
+  "libraryStatusCompleted": "Completed",
+  "libraryEditItem": "Edit {title}",
+  "libraryStatusLabel": "Status",
+  "libraryCollectionLabel": "Collection",
+  "libraryNoCollection": "No collection",
+  "libraryNoteLabel": "Personal note",
+  "libraryRemoveTitle": "Remove saved content?",
+  "libraryRemoveMessage": "This removes the note, status, and collection assignment.",
+  "libraryRemoveAction": "Remove",
+  "libraryCancel": "Cancel",
+  "librarySaveChanges": "Save",
+  "libraryMutationError": "The change could not be saved. Try again.",
+  "libraryNoCollections": "No collections yet.",
+  "libraryCollectionCount": "{count, plural, =0{No items} =1{1 item} other{{count} items}}",
+  "libraryRenameCollection": "Rename collection",
+  "libraryDeleteCollection": "Delete collection",
+  "libraryDeleteCollectionMessage": "Saved content will remain in the library without a collection.",
+  "libraryCreateCollection": "New collection",
+  "libraryDone": "Done",
+  "libraryCollectionName": "Collection name",
+  "libraryConfirm": "Confirm",
+  "@libraryEditItem": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "@libraryCollectionCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryNoNote": "No note"
+}
