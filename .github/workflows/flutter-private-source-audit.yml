@@ -1,0 +1,55 @@
+name: Read-only Flutter source audit (private checkout)
+
+on:
+  push:
+    branches: [audit/flutter-source-scan-20261109]
+    paths:
+      - ".github/workflows/flutter-private-source-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout complete private source at exact head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Fetch pinned public read-only scanner
+        shell: bash
+        run: |
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/riccardopinato/Idee-app-Archivi-riferimenti/d989d37dd47a973866028fec4f0e3cd1279ac21c/scripts/audit_flutter_antipatterns.py" \
+            -o /tmp/audit_flutter_antipatterns.py
+          test -s /tmp/audit_flutter_antipatterns.py
+      - name: Run full private Dart checkout scan
+        shell: bash
+        run: |
+          mkdir -p reports
+          python3 /tmp/audit_flutter_antipatterns.py . > reports/framelab_private_full_scan.json
+          python3 - <<'PY'
+          import json,subprocess
+          from collections import Counter
+          from pathlib import Path
+          report=json.loads(Path("reports/framelab_private_full_scan.json").read_text())
+          sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
+          counts=Counter(x["rule"] for x in report["findings"])
+          print("PRIVATE_FLUTTER_SCAN|"+json.dumps({
+            "source_sha":sha,
+            "scanned_dart_files":report["scanned_dart_files"],
+            "skipped_files":report["skipped_files"],
+            "legacy_api_detected":report["legacy_api_detected"],
+            "truncated":report["truncated"],
+            "counts":dict(counts)
+          }))
+          PY
+      - name: Keep private findings on private repository only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: framelab-private-flutter-full-scan
+          path: reports/framelab_private_full_scan.json
+          if-no-files-found: warn
+          retention-days: 14
