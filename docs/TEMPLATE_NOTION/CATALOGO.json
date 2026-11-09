@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "application": "FrameLab",
+  "repository": "riccardopinato/FrameLab-Google-AI-Studio",
+  "catalogue_type": "public_research_index",
+  "updated_at": "2026-11-09",
+  "master_reference": "riccardopinato/Idee-app-Archivi-riferimenti/17-RICERCA-TEMPLATE-UX",
+  "entries": [
+    {
+      "id": "TN-FRAMELABGOOGLEAISTUDIO-0001",
+      "master_ref": "TPLUX-REF-0008",
+      "title": "Photography Gear Checklist",
+      "category": "Fotografia",
+      "evidence_level": "E2_EXPORT_STRUCTURE_VERIFIED",
+      "product_status": "RESEARCH_NEEDS_PRODUCT_DECISION",
+      "app_fit": "PRIMARY_CANDIDATE",
+      "note": "Checklist del kit fotografico per uscite e sessioni; riusare contenuti e preferenze editoriali esistenti, niente inventario patrimoniale obbligatorio.",
+      "implementation_status": "NOT_IMPLEMENTED_FROM_THIS_SOURCE",
+      "reuse_mode": "APP_NATIVE_PATTERN_ONLY",
+      "source_audit_url": "https://github.com/riccardopinato/Idee-app-Archivi-riferimenti/blob/main/17-RICERCA-TEMPLATE-UX/LOTTO_NOTION_2026_11_09_12_ZIP.md"
+    },
+    {
+      "id": "TN-FRAMELABGOOGLEAISTUDIO-0002",
+      "master_ref": "TPLUX-REF-0013",
+      "title": "Photography Portfolio",
+      "category": "Fotografia",
+      "evidence_level": "E2_EXPORT_STRUCTURE_VERIFIED",
+      "product_status": "RESEARCH_NEEDS_PRODUCT_DECISION",
+      "app_fit": "RESEARCH_CANDIDATE",
+      "note": "Portfolio personale fotografico e galleria di lavori; valutare coerenza con Product Bible educativo prima di implementare.",
+      "implementation_status": "NOT_IMPLEMENTED_FROM_THIS_SOURCE",
+      "reuse_mode": "APP_NATIVE_PATTERN_ONLY",
+      "source_audit_url": "https://github.com/riccardopinato/Idee-app-Archivi-riferimenti/blob/main/17-RICERCA-TEMPLATE-UX/LOTTO_NOTION_2026_11_09_12_ZIP.md"
+    }
+  ]
+}
