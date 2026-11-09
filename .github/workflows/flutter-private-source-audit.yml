@@ -33,7 +33,8 @@ jobs:
           import json,subprocess
           from collections import Counter
           from pathlib import Path
-          report=json.loads(Path("reports/framelab_private_full_scan.json").read_text())
+          payload=json.loads(Path("reports/framelab_private_full_scan.json").read_text())
+          report=payload["reports"][0]
           sha=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip()
           counts=Counter(x["rule"] for x in report["findings"])
           print("PRIVATE_FLUTTER_SCAN|"+json.dumps({
