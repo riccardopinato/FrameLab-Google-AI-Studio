@@ -50,7 +50,7 @@ void main() {
       for (final content in contents) content['id'] as String: content,
     };
 
-    expect(root['packageVersion'], 2);
+    expect(root['packageVersion'], bundledCatalogPackageVersion);
     expect(byId.keys, containsAll(a1Ids));
 
     for (final id in a1Ids) {
