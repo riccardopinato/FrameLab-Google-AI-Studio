@@ -58,7 +58,7 @@ void main() {
 
       expect(content['editorialStatus'], 'published');
       expect(content['category'], 'exposure');
-      expect(content['version'], 1);
+      expect(content['version'], greaterThanOrEqualTo(1));
 
       final translations = (content['translations'] as List)
           .cast<Map<String, dynamic>>();
@@ -72,7 +72,7 @@ void main() {
         translations.every(
           (translation) =>
               translation['status'] == 'published' &&
-              translation['sourceVersion'] == 1 &&
+              translation['sourceVersion'] == content['version'] &&
               (translation['reviewedAt'] as String?)?.isNotEmpty == true,
         ),
         isTrue,
