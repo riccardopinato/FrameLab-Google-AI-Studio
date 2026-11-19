@@ -8,7 +8,7 @@ import 'editorial_importer.dart';
 const bundledCatalogPackageAsset = 'editorial/catalog/package.json';
 const bundledCatalogAssetRoot = 'editorial/catalog/';
 const bundledCatalogPackageId = 'framelab-bundled-catalog';
-const bundledCatalogPackageVersion = 2;
+const bundledCatalogPackageVersion = 3;
 
 typedef BundledTextLoader = Future<String> Function(String key);
 typedef BundledBytesLoader = Future<List<int>> Function(String key);
