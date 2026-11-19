@@ -1,0 +1,47 @@
+name: FrameLab — published editorial quality (zero AI API costs)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'editorial/catalog/package.json'
+      - 'test/step_9a_editorial_pipeline_test.dart'
+      - 'test/step_9b_multilingual_catalog_test.dart'
+      - 'test/step_9c_catalog_expansion_test.dart'
+      - '.github/workflows/editorial-quality.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'editorial/catalog/package.json'
+      - 'test/step_9a_editorial_pipeline_test.dart'
+      - 'test/step_9b_multilingual_catalog_test.dart'
+      - 'test/step_9c_catalog_expansion_test.dart'
+      - '.github/workflows/editorial-quality.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  published-catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Flutter (no AI)
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: '3.47.3'
+          channel: stable
+          cache: true
+      - name: Resolve Dart/Flutter packages
+        run: flutter pub get
+      - name: Validate editorial JSON and metadata
+        run: dart run bin/framelab_editorial.dart validate editorial/catalog/package.json
+      - name: Quality gate for 7-language publication contract
+        run: dart run bin/framelab_editorial.dart quality editorial/catalog/package.json
+      - name: Run local catalog integration tests
+        run: |
+          flutter test test/step_9a_editorial_pipeline_test.dart
+          flutter test test/step_9b_multilingual_catalog_test.dart
+          flutter test test/step_9c_catalog_expansion_test.dart
