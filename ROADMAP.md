@@ -97,3 +97,9 @@ Ogni step produce un risultato verificabile e non include lavoro degli step succ
 ## Step 9E — Bootstrap incrementale e coerenza delle traduzioni
 
 **Step 9E.** Il database Drift passa alla versione 5 con un registro locale del catalogo bundle installato. A parità di ID e versione del pacchetto l'avvio successivo evita di leggere, validare e reimportare JSON e asset; una modifica del pacchetto richiede quindi l'aumento di `packageVersion`. L'importer invalida atomically tutte le traduzioni precedenti quando sale la versione di un contenuto e il repository pubblica soltanto traduzioni con `sourceVersion` coerente, applicando il fallback alla lingua valida successiva. Il registro non contiene dati utente e profilo, Archivio e salvataggi restano invariati.
+
+## P1 — Cross-app Semantic QA, third independent consumer
+
+FrameLab introduces a **read-only** adapter for the shared App Factory Semantic QA v1.0.1, source-pinned to `App-Factory-Core@827a271dcbd8f1608afabb60ca07184b20926991`. The technical scope is the English authoritative *public* editorial catalog (currently 38 published contents, six targets IT/ES/FR/DE/PT/pt-BR = 228 comparisons), with local regression/CI coverage and optional manual-only semantic provider. No personal photographs, notes or private OCR/PDF sources are processed.
+
+Evidence boundaries: adapter and offline pipeline are introduced in the PR; **AI semantic fidelity and Golden certification are not yet verified**. Fix found technical translation drifts through the standard source-first editorial workflow, preserve publication rights and user data, and promote a Golden only through separate Central Factory admission.
