@@ -5,7 +5,7 @@
 ## Rischi specifici da chiudere
 
 - [ ] Gradle Android usa targetSdk = flutter.targetSdkVersion, valore numerico non pin direttamente nel file: verificare API >= 36 sul bundle candidato.
-- [ ] buildTypes.release firma con signingConfigs.debug: non è un AAB caricabile come release commerciale senza configurazione di firma corretta.
+- [ ] Gradle contiene ora un percorso `FRAMELAB_REQUIRE_STORE_SIGNING=true` fail-closed con keystore esterno obbligatorio. Quando non richiesto, il build type release usa ancora la firma debug per preview CI e **NON è un artifact commerciale**; verificare certificato upload reale, SHA-256 e continuità in Play.
 - [ ] Catalogo/editoriale e traduzioni: controllo diritti, provenienza e correttezza dei contenuti pubblicati.
 - [ ] Permessi e richieste dati: verificare Android merged manifest, privacy UI e Data Safety del pacchetto esatto.
 
@@ -16,3 +16,9 @@
 - [ ] Installazione, avvio, background/foreground, process death, backup/restore e aggiornamento **senza perdita dati** su almeno due Android reali.
 - [ ] Screenshot/feature graphic dalla versione candidata, licenze e supporto; privacy pubblica, Data Safety e dashboard Play Console approvati dal titolare.
 - [ ] Chiudere i gate soltanto con evidenze indipendenti. Nessuna autorizzazione alla pubblicazione.
+
+## Configurazione tecnica della firma (source only)
+
+- `FRAMELAB_REQUIRE_STORE_SIGNING=true` richiede un file keystore leggibile e le variabili `FRAMELAB_STORE_FILE`, `FRAMELAB_STORE_PASSWORD`, `FRAMELAB_KEY_ALIAS`, `FRAMELAB_KEY_PASSWORD`. Se manca una variabile il build non procede.
+- Non committare keystore, password o `.env`. Nessun certificato è generato o dichiarato attendibile da questa PR.
+- Build preview/debug signed senza flag esplicito non deve essere caricata su Play; QA in dispositivo reale e prova del certificato/restauro sono gate separati.
