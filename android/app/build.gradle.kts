@@ -4,6 +4,28 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+
+val storeFilePath = System.getenv("FRAMELAB_STORE_FILE")?.takeIf { it.isNotBlank() }
+val storePasswordValue = System.getenv("FRAMELAB_STORE_PASSWORD")?.takeIf { it.isNotBlank() }
+val keyAliasValue = System.getenv("FRAMELAB_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+val keyPasswordValue = System.getenv("FRAMELAB_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
+val requireStoreSigning =
+    System.getenv("FRAMELAB_REQUIRE_STORE_SIGNING")?.equals("true", ignoreCase = true) == true
+
+val hasStoreSigning =
+    storeFilePath != null &&
+        storePasswordValue != null &&
+        keyAliasValue != null &&
+        keyPasswordValue != null &&
+        file(storeFilePath).isFile
+
+if (requireStoreSigning && !hasStoreSigning) {
+    throw GradleException(
+        "Store signing required: provide FRAMELAB_STORE_FILE, FRAMELAB_STORE_PASSWORD, " +
+            "FRAMELAB_KEY_ALIAS and FRAMELAB_KEY_PASSWORD with a readable keystore."
+    )
+}
+
 android {
     namespace = "com.framelab.framelab"
     compileSdk = flutter.compileSdkVersion
@@ -25,11 +47,27 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("storeRelease") {
+            if (hasStoreSigning) {
+                storeFile = file(checkNotNull(storeFilePath))
+                storePassword = checkNotNull(storePasswordValue)
+                keyAlias = checkNotNull(keyAliasValue)
+                keyPassword = checkNotNull(keyPasswordValue)
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Local/CI release previews can still use debug signing when explicit
+            // Store-signing mode is NOT requested. Such APKs/AABs are not Play-ready.
+            signingConfig =
+                if (hasStoreSigning) {
+                    signingConfigs.getByName("storeRelease")
+                } else {
+                    signingConfigs.getByName("debug")
+                }
         }
     }
 }
