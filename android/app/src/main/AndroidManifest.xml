@@ -2,7 +2,7 @@
     <application
         android:label="framelab"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@drawable/framelab_launcher_internal">
         <activity
             android:name=".MainActivity"
             android:exported="true"
