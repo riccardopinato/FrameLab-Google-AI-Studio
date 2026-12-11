@@ -1,0 +1,77 @@
+name: P2 Android artifact preflight (internal only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/p2-android-artifact-preflight.yml'
+      - 'android/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  internal-artifact-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout exact app commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Flutter pinned to app toolchain
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.3'
+          channel: stable
+          cache: true
+      - name: Validate signing fail-closed contract
+        run: python3 -m unittest discover -s scripts -p 'test_store_signing_contract.py'
+      - name: Resolve dependencies
+        run: flutter pub get
+      - name: Build ARM64 internal-only APK
+        env:
+          FRAMELAB_REQUIRE_STORE_SIGNING: 'false'
+        run: flutter build apk --release --target-platform android-arm64
+      - name: Checkout SHA-pinned Factory DEX inspector
+        uses: actions/checkout@v4
+        with:
+          repository: riccardopinato/App-Factory-Core
+          ref: 0e05783c15be1537b01661ffe9474075190777fc
+          path: .factory-core-p2
+          persist-credentials: false
+      - name: Read APK DEX, checksum and built manifest metadata (no Play authority)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/p2-evidence
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          python3 .factory-core-p2/release-kit/v1/product-quality-2027/inspect_artifact.py "$APK" --kind app > build/p2-evidence/dex-report.json
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" > build/p2-evidence/aapt-badging.txt
+          "$BUILD_TOOLS/aapt" dump permissions "$APK" > build/p2-evidence/aapt-permissions.txt
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("build/p2-evidence/dex-report.json")
+          report = json.loads(p.read_text(encoding="utf-8"))
+          assert report["authority"] == "SOURCE_ONLY_ESTIMATE_NOT_PLAY_VERIFIED"
+          assert report["compliance_status"] == "NOT_VERIFIED"
+          assert len(report["artifact_sha256"]) == 64
+          report["source_sha"] = os.environ["GITHUB_SHA"]
+          report["signing_context"] = "INTERNAL_DEBUG_KEY_PREVIEW_NO_PLAY_AUTHORITY"
+          report["store_ready"] = False
+          p.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+          PY
+      - name: Upload source-bound P2 technical evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: FrameLab-P2-technical-source-only-${{ github.sha }}
+          path: build/p2-evidence/
+          if-no-files-found: error
