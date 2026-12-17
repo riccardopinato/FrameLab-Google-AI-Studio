@@ -27,7 +27,9 @@ test "$ok" = true
   printf 'api=%s\n' "$(adb -s "$serial" shell getprop ro.build.version.sdk | tr -d '\r')"
 } | tee "$out/emulator-identity.txt"
 timeout 720 flutter test --no-pub -d "$serial" --reporter expanded \
+  --dart-define=FRAMELAB_QA_ANDROID_APP_STORAGE=true \
   integration_test/step_8b_app_ui_journey_test.dart | tee "$out/emulator-step8c.log"
 grep -qF 'critical user journey survives a complete app reconstruction' "$out/emulator-step8c.log"
+grep -qF 'persisted archive and profile reopened at Android app_flutter storage (no OS backup/restore proof)' "$out/emulator-step8c.log"
 grep -Eq '(^|[[:blank:]])(All tests passed!|1 tests? passed\.)' "$out/emulator-step8c.log"
 printf 'FRAME_LAB_STEP8C_EMULATOR_PASS (API35, exact source; not ARM64 physical QA)\n'

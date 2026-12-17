@@ -38,6 +38,18 @@ class FrameLabQaContract(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify(self.apk, GOOD, "", SIGN.replace("Android Debug", "Private Key"), "0.1.0+1")
 
+    def test_production_storage_probe_is_opt_in_and_emulator_scoped(self):
+        runner = (ROOT / "scripts/run_step_8c_android_qa.sh").read_text()
+        journey = (ROOT / "integration_test/step_8b_app_ui_journey_test.dart").read_text()
+        self.assertIn("sys.boot_completed", runner)
+        self.assertIn("ro.kernel.qemu", runner)
+        self.assertIn("--dart-define=FRAMELAB_QA_ANDROID_APP_STORAGE=true", runner)
+        self.assertIn("no OS backup/restore proof", runner)
+        self.assertIn("PRAGMA database_list", journey)
+        self.assertIn("AppDatabase()", journey)
+        self.assertIn("temporary fixtures", journey)
+        self.assertIn("expect(reopenedPath, productionDbPath)", journey)
+
     def test_store_listing_limits_and_preview_asset_shapes(self):
         copy = (ROOT / "release-kit/PLAY_LISTING_DRAFT.md").read_text()
         titles = [l.split(":", 1)[1].strip() for l in copy.splitlines()

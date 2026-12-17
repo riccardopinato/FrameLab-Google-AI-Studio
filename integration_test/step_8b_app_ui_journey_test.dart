@@ -21,17 +21,39 @@ void registerStep8bAppUiJourney() {
   testWidgets('critical user journey survives a complete app reconstruction', (
     tester,
   ) async {
-    final directory = (await tester.runAsync(
-      () => Directory.systemTemp.createTemp('framelab-ui-'),
-    ))!;
-    final file = File('${directory.path}/framelab.sqlite');
+    const useAndroidAppStorage = bool.fromEnvironment(
+      'FRAMELAB_QA_ANDROID_APP_STORAGE',
+    );
+    if (useAndroidAppStorage && !Platform.isAndroid) {
+      throw StateError('The production storage probe requires Android.');
+    }
+    // Only the existing disposable Android QA job opts in. Keep developer
+    // and host runs on their temporary fixtures; never clear app user data.
+    final directory = useAndroidAppStorage
+        ? null
+        : (await tester.runAsync(
+            () => Directory.systemTemp.createTemp('framelab-ui-'),
+          ))!;
+    AppDatabase openDatabase() => directory == null
+        ? AppDatabase()
+        : AppDatabase(
+            NativeDatabase(File('${directory.path}/framelab.sqlite')),
+          );
     addTearDown(() async {
       appRouter.go('/home');
-      if (await directory.exists()) await directory.delete(recursive: true);
+      if (directory != null && await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
     });
     appRouter.go('/home');
 
-    var database = AppDatabase(NativeDatabase(file));
+    var database = openDatabase();
+    String? productionDbPath;
+    if (useAndroidAppStorage) {
+      productionDbPath = (await tester.runAsync(
+        () => _assertAndroidProductionStorage(database),
+      ))!;
+    }
     await tester.runAsync(() => BundledCatalogBootstrap(database).install());
     await tester.pumpWidget(FrameLabApp(database: database));
 
@@ -111,17 +133,21 @@ void registerStep8bAppUiJourney() {
     // back to the archive, then explicitly focus the editable search field.
     // On the device, entering text before this can leave the old query set.
     await _tapVisible(tester, search);
-    final editableSearch = find.descendant(
-      of: search,
-      matching: find.byType(EditableText),
-    ).first;
-    for (var attempt = 0;
-        attempt < 20 &&
-            !tester.widget<EditableText>(editableSearch).focusNode.hasFocus;
-        attempt++) {
+    final editableSearch = find
+        .descendant(of: search, matching: find.byType(EditableText))
+        .first;
+    for (
+      var attempt = 0;
+      attempt < 20 &&
+          !tester.widget<EditableText>(editableSearch).focusNode.hasFocus;
+      attempt++
+    ) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    expect(tester.widget<EditableText>(editableSearch).focusNode.hasFocus, isTrue);
+    expect(
+      tester.widget<EditableText>(editableSearch).focusNode.hasFocus,
+      isTrue,
+    );
     debugPrint('STEP8C: archive search focused after collection menu closed');
     await tester.enterText(search, 'not present');
     await tester.pump();
@@ -133,10 +159,12 @@ void registerStep8bAppUiJourney() {
     await _pumpTransition(tester);
     final noResults = find.text('No saved content found');
     if (noResults.evaluate().isEmpty) {
-      final archiveViewport = find.descendant(
-        of: find.byKey(const ValueKey('library-list')),
-        matching: find.byType(Scrollable),
-      ).first;
+      final archiveViewport = find
+          .descendant(
+            of: find.byKey(const ValueKey('library-list')),
+            matching: find.byType(Scrollable),
+          )
+          .first;
       final position = tester.state<ScrollableState>(archiveViewport).position;
       expect(position.extentAfter, greaterThan(0));
       debugPrint(
@@ -163,7 +191,13 @@ void registerStep8bAppUiJourney() {
     await tester.pump();
     await tester.pump();
     await tester.runAsync(database.close);
-    database = AppDatabase(NativeDatabase(file));
+    database = openDatabase();
+    if (useAndroidAppStorage) {
+      final reopenedPath = await tester.runAsync(
+        () => _assertAndroidProductionStorage(database),
+      );
+      expect(reopenedPath, productionDbPath);
+    }
     await tester.pumpWidget(FrameLabApp(database: database));
     await _pumpUntilFound(tester, find.text('Align the focus plane in macro'));
     expect(find.text('Sunset checklist'), findsOneWidget);
@@ -196,18 +230,43 @@ void registerStep8bAppUiJourney() {
     expect(persisted.status, SavedItemStatus.completed);
     expect(persisted.collectionId, isNotNull);
     expect(
-      (await tester.runAsync(
-        () => DriftProfileRepository(database).get(),
-      ))?.selectedLocale?.value,
+      (await tester.runAsync(() => DriftProfileRepository(database).get()))
+          ?.selectedLocale
+          ?.value,
       'de',
     );
     expect(database.schemaVersion, 5);
+    if (useAndroidAppStorage) {
+      debugPrint(
+        'STEP8C: persisted archive and profile reopened at Android app_flutter '
+        'storage (no OS backup/restore proof)',
+      );
+    }
 
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     await tester.pump();
     await tester.runAsync(database.close);
   });
+}
+
+/// Verify the real Drift default path, not just a path_provider reply.
+Future<String> _assertAndroidProductionStorage(AppDatabase database) async {
+  final rows = await database.customSelect('PRAGMA database_list').get();
+  final path = rows
+      .singleWhere((row) => row.read<String>('name') == 'main')
+      .read<String>('file');
+  expect(
+    path,
+    matches(
+      RegExp(
+        r'^/data/(?:user/[0-9]+|data)/com[.]framelab[.]framelab/app_flutter/framelab_local[.]sqlite$',
+      ),
+    ),
+    reason: 'Expected the default credential-protected Android documents DB',
+  );
+  expect(await File(path).exists(), isTrue);
+  return path;
 }
 
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {

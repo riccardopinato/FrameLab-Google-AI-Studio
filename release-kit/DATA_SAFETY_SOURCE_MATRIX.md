@@ -24,6 +24,29 @@
   restore restano da verificare sul candidato finale; non inviare dichiarazioni
   Play sul solo APK QA.
 
+## Ambito SQLite e continuità
+
+- `AppDatabase()` usa `driftDatabase(name: 'framelab_local')`. L'archivio
+  `drift_flutter 0.2.8` ha lo SHA-256 pin del lockfile e sceglie
+  `getApplicationDocumentsDirectory()/framelab_local.sqlite`. Android
+  `path_provider` risolve il sottodominio privato `app_flutter` della app.
+  Non è cache, `no_backup`, storage esterno o un archivio cloud dell'app.
+- Il test 8C ora verifica il file SQLite effettivamente aperto mediante
+  `PRAGMA database_list` nell'emulatore isolato, quindi la riapertura di
+  profilo, nota e raccolta nello stesso file. L'esecuzione deve risultare nella
+  CI dell'head esatto; il caso host resta su directory temporanea.
+- Il manifest originale non esclude questa posizione dal backup di sistema:
+  alle impostazioni Android e al trasporto possono dipendere cloud e D2D.
+  Non disabilitare backup né spostare il database prima di provare il recupero:
+  si potrebbe perdere la sola copia della libreria cambiando telefono. Prima
+  della pubblicazione collaudare un profilo sintetico con backup/restore e
+  trasferimento separati. La riapertura locale non è nessuno dei due.
+- I sei SVG locali del catalogo sono dichiarati `FrameLab-Proprietary` e
+  legati al pacchetto editoriale da dimensioni e checksum. La fonte originale
+  e 38 schede pubblicabili × 7 locali risultano risolte nel pacchetto; una
+  scheda non ammessa resta fuori. L'attestazione di titolarità e le revisioni
+  linguistiche restano da ottenere, non sono inferite dal checksum.
+
 ## Condizioni obbligatorie
 
 - Dati personali, trasferimenti a terze parti e responsabilità di SDK indiretti non si inferiscono dalla sola README.
