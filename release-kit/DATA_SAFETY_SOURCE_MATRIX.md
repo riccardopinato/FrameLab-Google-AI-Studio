@@ -8,6 +8,22 @@
 | Contenuti salvati, note e stati di completamento | Contenuti salvati, note e stati di completamento: archiviazione locale, retention e cancellazione da verificare. |
 | Nessun flusso di upload foto, account, Ads o acquisti attivo dichiarato nell'MVP; SDK transitivi e rete vanno comunque confermati. | Nessun flusso di upload foto, account, Ads o acquisti attivo dichiarato nell'MVP; SDK transitivi e rete vanno comunque confermati. |
 
+## Delta verificato sul candidato QA Android
+
+- [QA #15, head `664025197e223e9bd56510139fc8281404a9bb25`](https://github.com/riccardopinato/FrameLab-Google-AI-Studio/actions/runs/50059676631/artifacts/17119608054):
+  `com.framelab.framelab`, 0.1.0 (1), target API 36, firma debug; nessuna autorità Store.
+- Il manifest binario non esplicita `allowBackup`, `fullBackupContent` o
+  `dataExtractionRules`. Possibile backup gestito da Android secondo i default
+  e la configurazione del dispositivo; il test offline non dimostra backup,
+  restore cloud o trasferimento tra telefoni. Non dichiarare che i dati non
+  possano lasciare il dispositivo né che siano stati trasferiti.
+- Salvataggi, raccolte e note sono stati riletti dopo il riavvio del test in
+  emulatore offline. Export editoriale CLI non è export dei dati utente:
+  nessun export di note/raccolte è attestato, né un flusso di scelta/upload foto.
+- Permessi, eventuale telemetria di dipendenze, cancellazione e prove di
+  restore restano da verificare sul candidato finale; non inviare dichiarazioni
+  Play sul solo APK QA.
+
 ## Condizioni obbligatorie
 
 - Dati personali, trasferimenti a terze parti e responsabilità di SDK indiretti non si inferiscono dalla sola README.
