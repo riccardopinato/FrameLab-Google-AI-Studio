@@ -80,6 +80,16 @@ void registerStep8bAppUiJourney() {
     await tester.tap(find.text('Save').last);
     await _pumpUntilFound(tester, find.text('Sunset checklist'));
 
+    // Independently confirm the item is persisted before searching, as well
+    // as after reconstruction below. A viewport fix cannot hide archive loss.
+    final beforeSearch = (await tester.runAsync(
+      () async =>
+          (await DriftLibraryRepository(database).getSavedItems()).single,
+    ))!;
+    expect(beforeSearch.note, 'Sunset checklist');
+    expect(beforeSearch.status, SavedItemStatus.completed);
+    expect(beforeSearch.collectionId, isNotNull);
+
     // Search and both filters are applied and removed via Archive controls.
     final search = find.widgetWithText(
       TextField,
@@ -96,8 +106,35 @@ void registerStep8bAppUiJourney() {
     await tester.tap(find.text('Field practice').last);
     expect(find.text('Align the focus plane in macro'), findsOneWidget);
     await tester.enterText(search, 'not present');
+    expect(tester.widget<TextField>(search).controller!.text, 'not present');
+    // On Android the IME and the narrower viewport can leave the result sliver
+    // unbuilt below the filter controls. Dismiss input and reveal it as a user
+    // would, then keep the original no-match and clear-filter assertions.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _pumpTransition(tester);
+    final noResults = find.text('No saved content found');
+    if (noResults.evaluate().isEmpty) {
+      final archiveViewport = find.descendant(
+        of: find.byKey(const ValueKey('library-list')),
+        matching: find.byType(Scrollable),
+      ).first;
+      final position = tester.state<ScrollableState>(archiveViewport).position;
+      expect(position.extentAfter, greaterThan(0));
+      debugPrint(
+        'STEP8C: empty-state sliver not yet in the Android viewport; '
+        'scrollable remaining extent=${position.extentAfter}',
+      );
+      await tester.scrollUntilVisible(
+        noResults,
+        120,
+        scrollable: archiveViewport,
+        maxScrolls: 12,
+      );
+    }
+    await tester.ensureVisible(noResults.first);
     await tester.pump();
-    await _pumpUntilFound(tester, find.text('No saved content found'));
+    expect(noResults, findsOneWidget);
+    debugPrint('STEP8C: rendered no-match state after verified archive read');
     await _tapVisible(tester, find.text('Clear search and filters'));
     await _pumpUntilFound(tester, find.text('Align the focus plane in macro'));
 
