@@ -12,6 +12,10 @@ import 'package:framelab/features/library/domain/library_models.dart';
 import 'package:framelab/features/profile/data/drift_profile_repository.dart';
 import 'package:integration_test/integration_test.dart';
 
+const _useAndroidAppStorage = bool.fromEnvironment(
+  'FRAMELAB_QA_ANDROID_APP_STORAGE',
+);
+
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   registerStep8bAppUiJourney();
@@ -21,15 +25,12 @@ void registerStep8bAppUiJourney() {
   testWidgets('critical user journey survives a complete app reconstruction', (
     tester,
   ) async {
-    const useAndroidAppStorage = bool.fromEnvironment(
-      'FRAMELAB_QA_ANDROID_APP_STORAGE',
-    );
-    if (useAndroidAppStorage && !Platform.isAndroid) {
+    if (_useAndroidAppStorage && !Platform.isAndroid) {
       throw StateError('The production storage probe requires Android.');
     }
     // Only the existing disposable Android QA job opts in. Keep developer
     // and host runs on their temporary fixtures; never clear app user data.
-    final directory = useAndroidAppStorage
+    final directory = _useAndroidAppStorage
         ? null
         : (await tester.runAsync(
             () => Directory.systemTemp.createTemp('framelab-ui-'),
@@ -49,7 +50,7 @@ void registerStep8bAppUiJourney() {
 
     var database = openDatabase();
     String? productionDbPath;
-    if (useAndroidAppStorage) {
+    if (_useAndroidAppStorage) {
       productionDbPath = (await tester.runAsync(
         () => _assertAndroidProductionStorage(database),
       ))!;
@@ -71,8 +72,20 @@ void registerStep8bAppUiJourney() {
       find.bySemanticsLabel('Open Align the focus plane in macro').first,
     );
     await _pumpUntilFound(tester, find.text('Content detail'));
-    expect(find.text('Available offline'), findsWidgets);
-    await tester.tap(find.byKey(const ValueKey('catalog-detail-save-toggle')));
+    // The title exists during background Drift hydration, before its body.
+    // Wait for this exact offline label and the enabled save control.
+    final offlineBadge = find.text('Available offline');
+    await _pumpUntilFound(tester, offlineBadge, detailDiagnostic: true);
+    expect(offlineBadge, findsWidgets);
+    final enabledSave = find.byWidgetPredicate(
+      (widget) =>
+          widget is OutlinedButton &&
+          widget.key == const ValueKey('catalog-detail-save-toggle') &&
+          widget.onPressed != null,
+      description: 'enabled catalog detail save toggle',
+    );
+    await _pumpUntilFound(tester, enabledSave, detailDiagnostic: true);
+    await _tapVisible(tester, enabledSave);
     await _pumpUntilFound(tester, find.text('Saved'));
 
     // Archive collection CRUD and the atomic personal-item editor.
@@ -192,7 +205,7 @@ void registerStep8bAppUiJourney() {
     await tester.pump();
     await tester.runAsync(database.close);
     database = openDatabase();
-    if (useAndroidAppStorage) {
+    if (_useAndroidAppStorage) {
       final reopenedPath = await tester.runAsync(
         () => _assertAndroidProductionStorage(database),
       );
@@ -236,7 +249,7 @@ void registerStep8bAppUiJourney() {
       'de',
     );
     expect(database.schemaVersion, 5);
-    if (useAndroidAppStorage) {
+    if (_useAndroidAppStorage) {
       debugPrint(
         'STEP8C: persisted archive and profile reopened at Android app_flutter '
         'storage (no OS backup/restore proof)',
@@ -282,11 +295,26 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.tap(finder.last);
 }
 
-Future<void> _pumpUntilFound(WidgetTester tester, Finder finder) async {
+Future<void> _pumpUntilFound(
+  WidgetTester tester,
+  Finder finder, {
+  bool detailDiagnostic = false,
+}) async {
+  const quantum = Duration(milliseconds: 50);
   for (var attempt = 0; attempt < 100 && finder.evaluate().isEmpty; attempt++) {
-    await tester.pump(const Duration(milliseconds: 50));
+    if (_useAndroidAppStorage) {
+      // The production SQLite executor owns an isolate. Advancing widget
+      // time alone does not give that isolate time to return real I/O.
+      await tester.runAsync(() => Future<void>.delayed(quantum));
+    }
+    await tester.pump(quantum);
   }
-  expect(finder, findsWidgets);
+  final diagnostic = detailDiagnostic && finder.evaluate().isEmpty
+      ? 'Detail status: loading=${find.text('Loading content').evaluate().isNotEmpty}, '
+            'unavailable=${find.text('Content unavailable').evaluate().isNotEmpty}, '
+            'error=${find.text('Detail unavailable').evaluate().isNotEmpty}'
+      : null;
+  expect(finder, findsWidgets, reason: diagnostic);
 }
 
 Future<void> _pumpTransition(WidgetTester tester) async {
