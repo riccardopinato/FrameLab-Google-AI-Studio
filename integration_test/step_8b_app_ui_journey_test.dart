@@ -130,17 +130,40 @@ void registerStep8bAppUiJourney() {
       TextField,
       'Search saved content and notes',
     );
+    final archiveTitle = find.text('Align the focus plane in macro');
     await tester.enterText(search, 'Sunset');
     await tester.pump();
-    expect(find.text('Align the focus plane in macro'), findsOneWidget);
+    expect(tester.widget<TextField>(search).controller!.text, 'Sunset');
+    await _dismissArchiveKeyboard(tester);
+    await _awaitArchiveTitle(tester, archiveTitle);
+    expect(archiveTitle, findsOneWidget);
     await _tapVisible(tester, find.text('All statuses'));
     await _pumpTransition(tester);
     await tester.tap(find.text('Completed').last);
+    await _pumpUntilFound(
+      tester,
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is DropdownButton<SavedItemStatus?> &&
+            widget.value == SavedItemStatus.completed,
+        description: 'Completed status filter selected',
+      ),
+    );
     await _tapVisible(tester, find.text('All collections'));
     await _pumpTransition(tester);
     await tester.tap(find.text('Field practice').last);
-    await _pumpTransition(tester);
-    expect(find.text('Align the focus plane in macro'), findsOneWidget);
+    await _pumpUntilFound(
+      tester,
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is DropdownButton<String?> &&
+            widget.value == beforeSearch.collectionId,
+        description: 'Field practice collection filter selected',
+      ),
+    );
+    await _awaitArchiveTitle(tester, archiveTitle);
+    expect(archiveTitle, findsOneWidget);
+    debugPrint('STEP8C: archive result verified after query and both filters');
 
     // Dropdown selection pops its own route. Wait for it to have given focus
     // back to the archive, then explicitly focus the editable search field.
@@ -168,7 +191,7 @@ void registerStep8bAppUiJourney() {
     // On Android the IME and the narrower viewport can leave the result sliver
     // unbuilt below the filter controls. Dismiss input and reveal it as a user
     // would, then keep the original no-match and clear-filter assertions.
-    FocusManager.instance.primaryFocus?.unfocus();
+    await _dismissArchiveKeyboard(tester);
     await _pumpTransition(tester);
     final noResults = find.text('No saved content found');
     if (noResults.evaluate().isEmpty) {
@@ -196,7 +219,11 @@ void registerStep8bAppUiJourney() {
     expect(noResults, findsOneWidget);
     debugPrint('STEP8C: rendered no-match state after verified archive read');
     await _tapVisible(tester, find.text('Clear search and filters'));
-    await _pumpUntilFound(tester, find.text('Align the focus plane in macro'));
+    await _pumpUntilFound(tester, search);
+    expect(tester.widget<TextField>(search).controller!.text, isEmpty);
+    await _pumpUntilFound(tester, find.text('All statuses'));
+    await _pumpUntilFound(tester, find.text('All collections'));
+    await _awaitArchiveTitle(tester, archiveTitle);
 
     // Dispose the whole application and rebuild all scopes and repositories
     // against the same persistent SQLite database.
@@ -212,8 +239,10 @@ void registerStep8bAppUiJourney() {
       expect(reopenedPath, productionDbPath);
     }
     await tester.pumpWidget(FrameLabApp(database: database));
-    await _pumpUntilFound(tester, find.text('Align the focus plane in macro'));
-    expect(find.text('Sunset checklist'), findsOneWidget);
+    await _awaitArchiveTitle(tester, archiveTitle);
+    final savedNote = find.text('Sunset checklist');
+    await _pumpUntilFound(tester, savedNote);
+    expect(savedNote, findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
 
     // Change locale through the real Profile UI and return to the localized
@@ -228,11 +257,12 @@ void registerStep8bAppUiJourney() {
     await _tapVisible(tester, find.text('Save changes'));
     await _pumpUntilFound(tester, find.text('Änderungen speichern'));
     await tester.tap(find.text('Archiv').last);
-    await _pumpUntilFound(
+    await _awaitArchiveTitle(
       tester,
       find.text('Richte die Schärfeebene bei Makros aus'),
     );
-    expect(find.text('Sunset checklist'), findsOneWidget);
+    await _pumpUntilFound(tester, savedNote);
+    expect(savedNote, findsOneWidget);
 
     // Direct data reads are limited to final persisted-state assertions.
     final persisted = (await tester.runAsync(
@@ -295,6 +325,53 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.tap(finder.last);
 }
 
+Future<void> _dismissArchiveKeyboard(WidgetTester tester) async {
+  FocusManager.instance.primaryFocus?.unfocus();
+  const quantum = Duration(milliseconds: 50);
+  for (
+    var attempt = 0;
+    attempt < 40 && tester.view.viewInsets.bottom > 0;
+    attempt++
+  ) {
+    await _pumpForIo(tester, quantum);
+  }
+  expect(tester.view.viewInsets.bottom, 0, reason: 'Archive IME still visible');
+  await tester.pump();
+}
+
+Future<void> _awaitArchiveTitle(WidgetTester tester, Finder title) async {
+  final archive = find.byKey(const ValueKey('library-list'));
+  // An absent text widget can mean that the real DB has not produced the
+  // result sliver, or that its card is not laid out below the controls yet.
+  await _pumpUntilFound(
+    tester,
+    find.descendant(of: archive, matching: find.byType(SliverList)),
+  );
+  if (title.evaluate().isEmpty) {
+    final scrollable = find
+        .descendant(of: archive, matching: find.byType(Scrollable))
+        .first;
+    final position = tester.state<ScrollableState>(scrollable).position;
+    expect(position.extentAfter, greaterThan(0));
+    await tester.scrollUntilVisible(
+      title,
+      120,
+      scrollable: scrollable,
+      maxScrolls: 12,
+    );
+  }
+  await _pumpUntilFound(tester, title);
+}
+
+Future<void> _pumpForIo(WidgetTester tester, Duration quantum) async {
+  if (_useAndroidAppStorage) {
+    // The production SQLite executor owns an isolate. Advancing widget
+    // time alone does not give that isolate time to return real I/O.
+    await tester.runAsync(() => Future<void>.delayed(quantum));
+  }
+  await tester.pump(quantum);
+}
+
 Future<void> _pumpUntilFound(
   WidgetTester tester,
   Finder finder, {
@@ -302,12 +379,7 @@ Future<void> _pumpUntilFound(
 }) async {
   const quantum = Duration(milliseconds: 50);
   for (var attempt = 0; attempt < 100 && finder.evaluate().isEmpty; attempt++) {
-    if (_useAndroidAppStorage) {
-      // The production SQLite executor owns an isolate. Advancing widget
-      // time alone does not give that isolate time to return real I/O.
-      await tester.runAsync(() => Future<void>.delayed(quantum));
-    }
-    await tester.pump(quantum);
+    await _pumpForIo(tester, quantum);
   }
   final diagnostic = detailDiagnostic && finder.evaluate().isEmpty
       ? 'Detail status: loading=${find.text('Loading content').evaluate().isNotEmpty}, '
