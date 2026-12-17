@@ -104,8 +104,27 @@ void registerStep8bAppUiJourney() {
     await _tapVisible(tester, find.text('All collections'));
     await _pumpTransition(tester);
     await tester.tap(find.text('Field practice').last);
+    await _pumpTransition(tester);
     expect(find.text('Align the focus plane in macro'), findsOneWidget);
+
+    // Dropdown selection pops its own route. Wait for it to have given focus
+    // back to the archive, then explicitly focus the editable search field.
+    // On the device, entering text before this can leave the old query set.
+    await _tapVisible(tester, search);
+    final editableSearch = find.descendant(
+      of: search,
+      matching: find.byType(EditableText),
+    ).first;
+    for (var attempt = 0;
+        attempt < 20 &&
+            !tester.widget<EditableText>(editableSearch).focusNode.hasFocus;
+        attempt++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.widget<EditableText>(editableSearch).focusNode.hasFocus, isTrue);
+    debugPrint('STEP8C: archive search focused after collection menu closed');
     await tester.enterText(search, 'not present');
+    await tester.pump();
     expect(tester.widget<TextField>(search).controller!.text, 'not present');
     // On Android the IME and the narrower viewport can leave the result sliver
     // unbuilt below the filter controls. Dismiss input and reveal it as a user
