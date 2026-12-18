@@ -7,6 +7,10 @@ on:
       - 'android/**'
       - 'pubspec.yaml'
       - 'pubspec.lock'
+      - 'integration_test/**'
+      - 'scripts/framelab_qa_apk.py'
+      - 'scripts/run_step_8c_android_qa.sh'
+      - 'scripts/test_framelab_qa_contract.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,12 +18,23 @@ permissions:
 jobs:
   internal-artifact-preflight:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
+    env:
+      FRAMELAB_REQUIRE_STORE_SIGNING: 'false'
+      FRAMELAB_STORE_FILE: ''
+      FRAMELAB_STORE_PASSWORD: ''
+      FRAMELAB_KEY_ALIAS: ''
+      FRAMELAB_KEY_PASSWORD: ''
     steps:
       - name: Checkout exact app commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Verify checkout identity
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       - name: Java 17
         uses: actions/setup-java@v4
         with:
@@ -32,12 +47,16 @@ jobs:
           channel: stable
           cache: true
       - name: Validate signing fail-closed contract
-        run: python3 -m unittest discover -s scripts -p 'test_store_signing_contract.py'
+        run: |
+          python3 -m unittest discover -s scripts -p 'test_store_signing_contract.py'
+          python3 -m unittest discover -s scripts -p 'test_framelab_qa_contract.py'
       - name: Resolve dependencies
         run: flutter pub get
+      - name: Analyze and test the app
+        run: |
+          flutter analyze --no-pub
+          flutter test --no-pub --reporter expanded
       - name: Build ARM64 internal-only APK
-        env:
-          FRAMELAB_REQUIRE_STORE_SIGNING: 'false'
         run: flutter build apk --release --target-platform android-arm64
       - name: Checkout SHA-pinned Factory DEX inspector
         uses: actions/checkout@v4
@@ -56,22 +75,69 @@ jobs:
           BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
           "$BUILD_TOOLS/aapt" dump badging "$APK" > build/p2-evidence/aapt-badging.txt
           "$BUILD_TOOLS/aapt" dump permissions "$APK" > build/p2-evidence/aapt-permissions.txt
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$APK" > build/p2-evidence/apksigner.txt
+          "$BUILD_TOOLS/zipalign" -c -P 16 -v 4 "$APK" > build/p2-evidence/zip-align.txt
+          python3 scripts/framelab_qa_apk.py "$APK" build/p2-evidence "$(git rev-parse HEAD)" "$(git rev-parse 'HEAD^{tree}')"
+          python3 - <<'PY' > build/p2-evidence/native-elf-align.txt
+          import re, subprocess, tempfile
+          from pathlib import Path
+          from zipfile import ZipFile
+          with ZipFile("build/app/outputs/flutter-apk/app-release.apk") as archive, tempfile.TemporaryDirectory() as work:
+              for item in archive.namelist():
+                  if not item.startswith(("lib/arm64-v8a/", "lib/x86_64/")) or not item.endswith(".so"):
+                      continue
+                  file = Path(work) / "check.so"
+                  file.write_bytes(archive.read(item))
+                  output = subprocess.check_output(["readelf", "-lW", str(file)], text=True)
+                  alignments = [
+                      int(line.split()[-1], 16)
+                      for line in output.splitlines() if re.match(r"^\s*LOAD\s", line)
+                  ]
+                  if not alignments or min(alignments) < 16384:
+                      raise SystemExit(f"Unaligned 64-bit ELF: {item} {alignments}")
+                  print(item, alignments)
+          PY
           python3 - <<'PY'
-          import json, os
+          import json, subprocess
           from pathlib import Path
           p = Path("build/p2-evidence/dex-report.json")
           report = json.loads(p.read_text(encoding="utf-8"))
           assert report["authority"] == "SOURCE_ONLY_ESTIMATE_NOT_PLAY_VERIFIED"
           assert report["compliance_status"] == "NOT_VERIFIED"
           assert len(report["artifact_sha256"]) == 64
-          report["source_sha"] = os.environ["GITHUB_SHA"]
+          report["source_sha"] = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
           report["signing_context"] = "INTERNAL_DEBUG_KEY_PREVIEW_NO_PLAY_AUTHORITY"
           report["store_ready"] = False
           p.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
           PY
-      - name: Upload source-bound P2 technical evidence
+      - name: Enable the existing Android emulator runner (standard hosted VM)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'dot/framelab-play-qa-c10'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run existing Step 8C offline journey
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'dot/framelab-play-qa-c10'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7_pro
+          disable-animations: true
+          script: bash scripts/run_step_8c_android_qa.sh
+      - name: Retain verified QA APK (same repository, not a Play release)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'dot/framelab-play-qa-c10'
         uses: actions/upload-artifact@v4
         with:
-          name: FrameLab-P2-technical-source-only-${{ github.sha }}
+          name: FrameLab-QA-APK-${{ github.event.pull_request.head.sha }}
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Upload source-bound P2 technical evidence
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v4
+        with:
+          name: FrameLab-P2-technical-source-only-${{ github.event.pull_request.head.sha || github.sha }}
           path: build/p2-evidence/
           if-no-files-found: error

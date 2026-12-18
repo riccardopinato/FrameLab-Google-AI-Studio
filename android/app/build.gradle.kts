@@ -9,15 +9,18 @@ val storeFilePath = System.getenv("FRAMELAB_STORE_FILE")?.takeIf { it.isNotBlank
 val storePasswordValue = System.getenv("FRAMELAB_STORE_PASSWORD")?.takeIf { it.isNotBlank() }
 val keyAliasValue = System.getenv("FRAMELAB_KEY_ALIAS")?.takeIf { it.isNotBlank() }
 val keyPasswordValue = System.getenv("FRAMELAB_KEY_PASSWORD")?.takeIf { it.isNotBlank() }
-val requireStoreSigning =
-    System.getenv("FRAMELAB_REQUIRE_STORE_SIGNING")?.equals("true", ignoreCase = true) == true
+val requireStoreSigning = when (System.getenv("FRAMELAB_REQUIRE_STORE_SIGNING")?.trim()?.lowercase()) {
+    null, "false" -> false
+    "true" -> true
+    else -> throw GradleException("FRAMELAB_REQUIRE_STORE_SIGNING must be true or false when set.")
+}
 
 val hasStoreSigning =
     storeFilePath != null &&
         storePasswordValue != null &&
         keyAliasValue != null &&
         keyPasswordValue != null &&
-        file(storeFilePath).isFile
+        file(storeFilePath).let { it.isFile && it.canRead() }
 
 if (requireStoreSigning && !hasStoreSigning) {
     throw GradleException(
@@ -49,7 +52,7 @@ android {
 
     signingConfigs {
         create("storeRelease") {
-            if (hasStoreSigning) {
+            if (requireStoreSigning) {
                 storeFile = file(checkNotNull(storeFilePath))
                 storePassword = checkNotNull(storePasswordValue)
                 keyAlias = checkNotNull(keyAliasValue)
@@ -60,10 +63,10 @@ android {
 
     buildTypes {
         release {
-            // Local/CI release previews can still use debug signing when explicit
-            // Store-signing mode is NOT requested. Such APKs/AABs are not Play-ready.
+            // Only explicit Store mode may select a Store key. Preview artifacts
+            // use the debug key, even if a developer's shell has Store credentials.
             signingConfig =
-                if (hasStoreSigning) {
+                if (requireStoreSigning) {
                     signingConfigs.getByName("storeRelease")
                 } else {
                     signingConfigs.getByName("debug")

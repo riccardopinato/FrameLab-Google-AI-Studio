@@ -75,7 +75,8 @@ class _LibraryPageState extends State<LibraryPage> {
     final controller = _controller;
     return SafeArea(
       top: false,
-      child: controller == null || controller.isLoading
+      child:
+          controller == null || (controller.isLoading && !controller.hasLoaded)
           ? _CenteredStatus(label: l10n.libraryLoading)
           : controller.error != null
           ? _LibraryError(onRetry: controller.retry)
@@ -106,7 +107,13 @@ class _LibraryPageState extends State<LibraryPage> {
                     ),
                   ),
                 ),
-                if (controller.entries.isEmpty)
+                // Refresh the results without disposing the active search
+                // field. Do not expose stale rows while I/O is pending.
+                if (controller.isLoading)
+                  SliverToBoxAdapter(
+                    child: _CenteredStatus(label: l10n.libraryLoading),
+                  )
+                else if (controller.entries.isEmpty)
                   SliverToBoxAdapter(
                     child: SizedBox(
                       height: 360,

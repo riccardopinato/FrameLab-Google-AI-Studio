@@ -1,36 +1,52 @@
-# FrameLab — bozza Store IT/EN (NON APPROVATA)
+# FrameLab · bozze Google Play, ciclo 10
 
-**Autorità:** SOURCE_ONLY_STORE_COPY_DRAFT. Fonte immutabile: `riccardopinato/FrameLab-Google-AI-Studio@440a643def7858e609a9b20747bada10908f00ba`. Nessuna conferma di QA fisica, licenze, policy, firma o pubblicazione Play.
+Repository canonico: `riccardopinato/FrameLab-Google-AI-Studio`. Identità dichiarata: `com.framelab.framelab`. Solo candidati di testo, nessuna dichiarazione inviata. Sei lingue di lancio, non confondere con i sette codici del catalogo editoriale. Non citare una revisione umana non ottenuta. Licenza di testi, immagini, logo e screenshot da approvare.
 
-## Italiano
+## Italiano (it-IT)
 
-- Titolo: FrameLab
-- Descrizione breve: Impara fotografia con consigli, tecniche, idee e sfide da esplorare offline.
+Titolo: FrameLab
+Breve: Impara fotografia offline con consigli, tecniche, idee pratiche.
+Completa: Scegli il tuo livello e gli interessi fotografici. Esplora tecniche e idee da provare, cerca per argomento e apri le schede del catalogo incluso anche senza connessione. Salva ciò che vuoi riprendere nel tuo archivio, organizzalo in raccolte e annota i progressi. Il profilo serve a proporti contenuti pertinenti sul dispositivo.
+Novità: Esplora il catalogo offline, salva i contenuti da provare e organizza il tuo archivio.
 
-### Descrizione completa (bozza)
+## English (en-US)
 
-FrameLab è uno spazio per esplorare la fotografia e trasformare la curiosità in esercizi pratici. Scegli il tuo livello e gli interessi fotografici, consulta un catalogo di consigli, tecniche, idee e curiosità, poi conserva i contenuti da provare nel tuo archivio.
+Title: FrameLab
+Short: Learn photography offline with tips, techniques, ideas to try.
+Full: Choose your skill level and the subjects that interest you. Explore photography techniques and ideas to try, find topics in the included catalog, and open lessons without an internet connection. Save what you want to revisit, group it into collections, and keep notes on your progress. Suggestions use your profile on the device.
+Release notes: Explore the offline catalog, save ideas to try, and organize your library.
 
-La home propone spunti pertinenti al profilo locale. Puoi cercare e filtrare i contenuti editoriali, leggerne i dettagli e registrare note e avanzamento. Il catalogo incluso è consultabile senza connessione.
+## Español (es-ES)
 
-## English
+Título: FrameLab
+Breve: Aprende fotografía sin conexión con consejos, técnicas, ideas para practicar.
+Completa: Elige tu nivel y los temas de fotografía que más te interesan. Explora técnicas e ideas para practicar, busca por tema y consulta las fichas del catálogo incluido sin conexión. Guarda lo que quieras retomar, organiza tus fichas en colecciones y anota tus progresos. Las sugerencias se basan en tu perfil dentro del dispositivo.
+Novedades: Explora el catálogo sin conexión, guarda ideas y organiza tu biblioteca.
 
-- Title: FrameLab
-- Short description: Learn photography with offline tips, techniques, ideas and photo challenges.
+## Français (fr-FR)
 
-### Full description (draft)
+Titre : FrameLab
+Courte : Apprenez la photo hors ligne avec des conseils, des techniques et des idées.
+Longue : Choisissez votre niveau et vos centres d’intérêt en photographie. Découvrez des techniques et des idées à essayer, recherchez un sujet et consultez les fiches du catalogue inclus hors connexion. Enregistrez les fiches à revoir, classez-les par collection et prenez des notes sur vos progrès. Les suggestions s’appuient sur votre profil enregistré sur l’appareil.
+Nouveautés : Explorez le catalogue hors ligne, enregistrez vos idées et organisez vos collections.
 
-FrameLab helps you explore photography through practical learning and ideas to try. Set your experience level and photographic interests, browse tips, techniques, ideas and curiosities, then save content in your personal archive.
+## Deutsch (de-DE)
 
-The home screen suggests material based on your local profile. Browse and filter editorial content, read details and keep notes and progress. Included catalog content can be read offline.
+Titel: FrameLab
+Kurz: Lerne Fotografieren offline mit Tipps, Techniken, Ideen zum Ausprobieren.
+Lang: Wähle dein Niveau und deine fotografischen Interessen. Entdecke Techniken und Ideen zum Ausprobieren, suche nach Themen und öffne Beiträge aus dem enthaltenen Katalog auch ohne Internetverbindung. Speichere Beiträge für später, ordne sie in Sammlungen und notiere deine Fortschritte. Vorschläge orientieren sich an deinem Profil auf dem Gerät.
+Neu: Entdecke den Offline-Katalog, speichere Ideen und organisiere deine Sammlungen.
 
-## Provenienza e limiti
+## Português (pt-BR)
 
-Fonti controllate: `README.md`, `PRODUCT_BIBLE.md`, `lib/features/catalog/data/drift_catalog_repository.dart`, `lib/features/home/domain/recommendation_engine.dart`, `android/app/build.gradle.kts`.
+Título: FrameLab
+Breve: Aprenda fotografia offline com dicas, técnicas, ideias para praticar.
+Completa: Escolha seu nível e os temas de fotografia que mais interessam a você. Explore técnicas e ideias para praticar, pesquise por assunto e consulte o catálogo incluso mesmo sem conexão. Salve os conteúdos que quer rever, organize-os em coleções e anote seu progresso. As sugestões usam seu perfil armazenado no dispositivo.
+Novidades: Explore o catálogo offline, salve ideias para praticar e organize suas coleções.
 
-**Blocco di accuratezza:** NON pubblicizzare analisi AI delle foto, cloud sync, AdMob, Google login o funzionalità Pro: la Product Bible le esclude dall'MVP.
+## Confini di pubblicazione
 
-- [ ] Confrontare ogni claim con il bundle Android firmato e l'interfaccia reale.
-- [ ] Approvazione IT/EN, diritti su contenuti, icona e screenshot autentici.
-- [ ] Contatto supporto, policy HTTPS e dati della scheda approvati dal titolare.
-- [ ] Nessun testo qui autorizza Play submission o promuove gate `NOT_VERIFIED` a PASS.
+- Niente analisi AI delle foto, fotocamera, login, cloud, annunci, acquisti, funzioni Pro, partnership o certificazioni.
+- Categoria da approvare dal titolare: Istruzione. IARC, pubblico, mercati, prezzo e contatti da dichiarare in base al candidato.
+- Per gli screenshot reali: onboarding/profilo locale, Esplora (lista e filtri), dettaglio e Archivio (nota fittizia). Non usare dati personali o immagini non autorizzate. Nessun mockup spacciato per schermata. Preparare copie localizzate secondo la scheda.
+- [Specifiche Google Play per gli asset](https://support.google.com/googleplay/android-developer/answer/9866151) e [metadati](https://support.google.com/googleplay/android-developer/answer/13393723).
