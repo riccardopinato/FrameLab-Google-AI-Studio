@@ -36,6 +36,7 @@ class LibraryController extends ChangeNotifier {
   Object? _error;
   Object? _mutationError;
   bool _isLoading = true;
+  bool _hasLoaded = false;
   bool _disposed = false;
   bool _collectionBusy = false;
   int _requestSerial = 0;
@@ -70,6 +71,7 @@ class LibraryController extends ChangeNotifier {
   Object? get error => _error;
   Object? get mutationError => _mutationError;
   bool get isLoading => _isLoading;
+  bool get hasLoaded => _hasLoaded;
   bool get hasSavedItems => _allEntries.isNotEmpty;
   bool get isCollectionBusy => _collectionBusy;
   bool get hasActiveFilters =>
@@ -241,6 +243,7 @@ class LibraryController extends ChangeNotifier {
       );
       if (serial != _requestSerial) return;
       _allEntries = List.unmodifiable(resolved.whereType<LibraryEntry>());
+      _hasLoaded = true;
     } catch (error) {
       if (serial != _requestSerial) return;
       _error = error;
