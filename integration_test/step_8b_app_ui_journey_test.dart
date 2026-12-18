@@ -113,7 +113,12 @@ void registerStep8bAppUiJourney() {
     await tester.tap(find.text('Field practice').last);
     await tester.enterText(find.byType(TextFormField).last, 'Sunset checklist');
     await tester.tap(find.text('Save').last);
-    await _pumpUntilFound(tester, find.text('Sunset checklist'));
+    final archive = find.byKey(const ValueKey('library-list'));
+    await _pumpUntilFound(
+      tester,
+      find.descendant(of: archive, matching: find.text('Sunset checklist')),
+    );
+    await _pumpTransition(tester);
 
     // Independently confirm the item is persisted before searching, as well
     // as after reconstruction below. A viewport fix cannot hide archive loss.
@@ -124,15 +129,29 @@ void registerStep8bAppUiJourney() {
     expect(beforeSearch.note, 'Sunset checklist');
     expect(beforeSearch.status, SavedItemStatus.completed);
     expect(beforeSearch.collectionId, isNotNull);
+    debugPrint(
+      'STEP8C: persisted note, status and collection verified before search',
+    );
 
     // Search and both filters are applied and removed via Archive controls.
-    final search = find.widgetWithText(
-      TextField,
+    final search = find.descendant(
+      of: archive,
+      matching: find.byType(TextField),
+    );
+    await _pumpUntilFound(tester, search);
+    expect(search, findsOneWidget);
+    expect(
+      tester.widget<TextField>(search).decoration?.hintText,
       'Search saved content and notes',
     );
     final archiveTitle = find.text('Align the focus plane in macro');
     await tester.enterText(search, 'Sunset');
     await tester.pump();
+    expect(
+      search,
+      findsOneWidget,
+      reason: 'Archive search unmounted after input',
+    );
     expect(tester.widget<TextField>(search).controller!.text, 'Sunset');
     await _dismissArchiveKeyboard(tester);
     await _awaitArchiveTitle(tester, archiveTitle);
@@ -238,12 +257,36 @@ void registerStep8bAppUiJourney() {
       );
       expect(reopenedPath, productionDbPath);
     }
+    final afterReopen = (await tester.runAsync(
+      () async =>
+          (await DriftLibraryRepository(database).getSavedItems()).single,
+    ))!;
+    expect(afterReopen.id, beforeSearch.id);
+    expect(afterReopen.contentId, beforeSearch.contentId);
+    expect(afterReopen.note, beforeSearch.note);
+    expect(afterReopen.status, beforeSearch.status);
+    expect(afterReopen.collectionId, beforeSearch.collectionId);
     await tester.pumpWidget(FrameLabApp(database: database));
     await _awaitArchiveTitle(tester, archiveTitle);
     final savedNote = find.text('Sunset checklist');
     await _pumpUntilFound(tester, savedNote);
     expect(savedNote, findsOneWidget);
     expect(find.text('Completed'), findsOneWidget);
+
+    // Search again after rebuilding, rather than only confirming the card
+    // renders without a query on the reopened database.
+    await _pumpUntilFound(tester, search);
+    await _tapVisible(tester, search);
+    await tester.enterText(search, 'Sunset');
+    await tester.pump();
+    expect(tester.widget<TextField>(search).controller!.text, 'Sunset');
+    await _dismissArchiveKeyboard(tester);
+    await _awaitArchiveTitle(tester, archiveTitle);
+    expect(archiveTitle, findsOneWidget);
+    expect(savedNote, findsOneWidget);
+    debugPrint(
+      'STEP8C: found the same SQLite archive item by note after reopening',
+    );
 
     // Change locale through the real Profile UI and return to the localized
     // Archive. Personal data must remain attached to the conceptual content.
@@ -273,9 +316,9 @@ void registerStep8bAppUiJourney() {
     expect(persisted.status, SavedItemStatus.completed);
     expect(persisted.collectionId, isNotNull);
     expect(
-      (await tester.runAsync(() => DriftProfileRepository(database).get()))
-          ?.selectedLocale
-          ?.value,
+      (await tester.runAsync(
+        () => DriftProfileRepository(database).get(),
+      ))?.selectedLocale?.value,
       'de',
     );
     expect(database.schemaVersion, 5);

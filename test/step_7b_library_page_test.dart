@@ -172,6 +172,49 @@ void main() {
     expect(library.lastNote, 'Personal reminder');
   });
 
+  testWidgets('keeps archive search and focus during a saved-items refresh', (
+    tester,
+  ) async {
+    final library = _FakeLibraryRepository();
+    final catalog = _FakeCatalogRepository();
+    addTearDown(library.dispose);
+    await _pumpLibrary(tester, library: library, catalog: catalog);
+    library.emit([_saved('a', 1)]);
+    await _flush(tester);
+
+    final search = find.descendant(
+      of: find.byKey(const ValueKey('library-list')),
+      matching: find.byType(TextField),
+    );
+    final oldHintFinder = find.widgetWithText(
+      TextField,
+      'Search saved content and notes',
+    );
+    await tester.enterText(search, 'Sunset');
+    await tester.pump();
+    expect(tester.widget<TextField>(oldHintFinder).controller!.text, 'Sunset');
+    expect(find.text('No saved content found'), findsOneWidget);
+
+    // Reproduce a real saved-items stream update between enterText and the
+    // next rendered frame, while localized catalog I/O is still pending.
+    await tester.enterText(search, 'Sunset');
+    final pendingRead = Completer<void>();
+    catalog.pendingRead = pendingRead;
+    library.emit([_saved('a', 2, note: 'Sunset checklist')]);
+    await tester.pump();
+    expect(tester.widget<TextField>(search).controller!.text, 'Sunset');
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode.hasFocus,
+      isTrue,
+    );
+    expect(find.text('Title a'), findsNothing);
+
+    pendingRead.complete();
+    await _flush(tester);
+    expect(find.text('Title a'), findsOneWidget);
+    expect(find.text('Sunset checklist'), findsOneWidget);
+  });
+
   testWidgets('disables collection submission while its write is pending', (
     tester,
   ) async {
@@ -309,12 +352,15 @@ LocalizedContent _content(String id, LocaleCode locale) => LocalizedContent(
 
 class _FakeCatalogRepository implements CatalogRepository {
   int failuresRemaining = 0;
+  Completer<void>? pendingRead;
 
   @override
   Future<LocalizedContent?> getPublishedById(
     String id, {
     required LocaleCode locale,
   }) async {
+    final read = pendingRead;
+    if (read != null) await read.future;
     if (failuresRemaining > 0) {
       failuresRemaining -= 1;
       throw StateError('catalog failed');
