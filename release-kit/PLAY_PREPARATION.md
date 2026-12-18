@@ -1,11 +1,20 @@
 # FrameLab (Google AI Studio repo) — Google Play documentazione preliminare
 
-Baseline `5ce96a6f312acb57b6b1f1e2dc3727eae3f7a209`. **Tutti i gate applicabili NON VERIFICATI.** Basato sulla Checklist Play App Factory del 9 dicembre 2026; questo è inventario sorgente, non verifica del pacchetto pubblicato.
+Snapshot prodotto post-merge `63a36d7bbd6ce71c0c18c286219eb4e2f289f01e` (merge sorgente #15; non è il commit di costruzione dell'APK QA). **Tutti i gate applicabili NON VERIFICATI.** Basato sulla Checklist Play App Factory del 9 dicembre 2026; questo è inventario sorgente, non verifica del pacchetto pubblicato.
 
 ## Obblighi specifici
-- [ ] BLOCCO: stesso applicationId di riccardopinato/app-fotografia. Identificare un unico repository canonico prima di preparare release e certificati.
+- [x] Repository sorgente canonico: `riccardopinato/FrameLab-Google-AI-Studio`, package `com.framelab.framelab` ([AppLab #256](https://github.com/riccardopinato/AppLab/pull/256)). Il repository omonimo non è candidato da pubblicare. Questo non verifica identità, storico o firma della scheda in Console.
+- [ ] Confermare in Play Console package, applicazione associata, upload key, Play App Signing e massimo `versionCode` emesso/riservato. Non riutilizzare il codice 1 in base alla sola evidenza QA.
 - [ ] Flutter pubspec presenta librerie offline/locali, non inferire integrazione commerciale di Ads, cloud, foto AI o IAP dalle roadmap.
 - [ ] Catalogo foto/editoriale: fonte/licenza di contenuti e immagini, screenshot effettivi e nessun claim di partnership.
+
+## Materiali e decisioni da preparare insieme
+
+- [Bozze Store](PLAY_LISTING_DRAFT.md): sei schede `it-IT/en-US/es-ES/fr-FR/de-DE/pt-BR` con titolo, descrizione breve/lunga e novità. Le brevi misurano 64/62/77/76/73/69 caratteri; i titoli misurano 8. Da approvare: categoria Istruzione, IARC, pubblico, mercati e modello commerciale; nessun claim AI, acquisizione foto, account o sincronizzazione.
+- [Matrice dati](DATA_SAFETY_SOURCE_MATRIX.md): candidato Android QA identificato e differenze fra dati locali e backup Android. Non inviare dichiarazioni basate su un APK debug.
+- [Bozza privacy non pubblicabile](privacy-policy-draft.html): il titolare approva denominazione, contatto, conservazione, destinatari/backup, giurisdizione e URL HTTPS; poi verifica disponibilità anonima e collegamento in-app. Nessun deploy o URL fittizio.
+- Supporto da approvare: canale pubblico realmente presidiato (URL o email da inserire solo dopo verifica), lingua minima IT/EN, identificazione di versione/OS e procedura di risposta. Non richiedere note, fotografie, database, password o dati reali per una prima segnalazione. Bozza richiesta: «Indica versione di FrameLab, modello/Android e passaggi per riprodurre. Non allegare dati personali; usa un esempio fittizio».
+- [Percorso QA del titolare](OWNER_QA_C10.md): schermate effettive e test fisici/backup, separati dal merge e dai test emulati.
 
 ## Checklist obbligatoria generica
 - [ ] Identità sviluppatore, categoria, merchant, fisco, trader UE/UK e prezzo/mercati deliberati dal titolare.
