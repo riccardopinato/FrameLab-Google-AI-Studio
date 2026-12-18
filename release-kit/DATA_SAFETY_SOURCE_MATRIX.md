@@ -1,6 +1,6 @@
 # FrameLab — matrice Data Safety da sorgente
 
-**SOURCE_ONLY_DATA_FLOW_INVENTORY / NOT APPROVED.** Codice osservato: `riccardopinato/FrameLab-Google-AI-Studio@440a643def7858e609a9b20747bada10908f00ba`. Non è il modulo Data Safety compilato, una Privacy Policy pubblicata o un'analisi del traffico della build distribuita.
+**SOURCE_ONLY_DATA_FLOW_INVENTORY / NOT APPROVED.** Codice candidato osservato: `riccardopinato/FrameLab-Google-AI-Studio@3d671dc00a9662e454c31e05592a18464280a88e`. Non è il modulo Data Safety compilato, una Privacy Policy pubblicata o un'analisi del traffico della build distribuita.
 
 | Processo / dati | Evidenza e verifica mancante |
 |---|---|
@@ -10,7 +10,7 @@
 
 ## Delta verificato sul candidato QA Android
 
-- [QA #15, head `664025197e223e9bd56510139fc8281404a9bb25`](https://github.com/riccardopinato/FrameLab-Google-AI-Studio/actions/runs/50059676631/artifacts/17119608054):
+- [QA #15, head `3d671dc00a9662e454c31e05592a18464280a88e`](https://github.com/riccardopinato/FrameLab-Google-AI-Studio/actions/runs/50281146380/artifacts/17220696002):
   `com.framelab.framelab`, 0.1.0 (1), target API 36, firma debug; nessuna autorità Store.
 - Il manifest binario non esplicita `allowBackup`, `fullBackupContent` o
   `dataExtractionRules`. Possibile backup gestito da Android secondo i default
@@ -31,10 +31,10 @@
   `getApplicationDocumentsDirectory()/framelab_local.sqlite`. Android
   `path_provider` risolve il sottodominio privato `app_flutter` della app.
   Non è cache, `no_backup`, storage esterno o un archivio cloud dell'app.
-- Il test 8C ora verifica il file SQLite effettivamente aperto mediante
+- Il [test 8C verde sul candidato esatto](https://github.com/riccardopinato/FrameLab-Google-AI-Studio/actions/runs/50281146380) verifica il file SQLite effettivamente aperto mediante
   `PRAGMA database_list` nell'emulatore isolato, quindi la riapertura di
-  profilo, nota e raccolta nello stesso file. L'esecuzione deve risultare nella
-  CI dell'head esatto; il caso host resta su directory temporanea.
+  profilo, nota e raccolta nello stesso file. La CI dell'head esatto lo ha eseguito sull'emulatore Android offline API 35;
+  il caso host resta su directory temporanea. Nessuna prova OS, upgrade o device fisico.
 - Il manifest originale non esclude questa posizione dal backup di sistema:
   alle impostazioni Android e al trasporto possono dipendere cloud e D2D.
   Non disabilitare backup né spostare il database prima di provare il recupero:
