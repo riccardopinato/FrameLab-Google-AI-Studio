@@ -104,6 +104,64 @@ void main() {
     },
   );
 
+  testWidgets('navigates back safely while an offline detail read is pending', (
+    tester,
+  ) async {
+    final pending = Completer<CatalogDetail?>();
+    await _pumpRouter(
+      tester,
+      _ControlledDetailRepository([pending]),
+      initialLocation: '/explore/content/detail',
+    );
+    await tester.pump();
+    expect(find.text('Content detail'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Back to catalog'));
+    await tester.pumpAndSettle();
+    expect(find.text('Explore catalog'), findsOneWidget);
+
+    pending.complete(_detail(locale: const LocaleCode('en'), title: 'Late'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Explore catalog'), findsOneWidget);
+    expect(find.text('Late'), findsNothing);
+  });
+
+  for (final completesWithError in [false, true]) {
+    test(
+      'detail load ignores completion after disposal (error: $completesWithError)',
+      () async {
+        final pending = Completer<CatalogDetail?>();
+        final controller = CatalogDetailController(
+          _ControlledDetailRepository([pending]),
+          'detail',
+          const LocaleCode('en'),
+        );
+        var notifications = 0;
+        controller.addListener(() => notifications++);
+        final load = controller.load();
+
+        expect(controller.isLoading, isTrue);
+        expect(notifications, 1);
+        controller.dispose();
+
+        if (completesWithError) {
+          pending.completeError(StateError('simulated SQLite read failure'));
+        } else {
+          pending.complete(
+            _detail(locale: const LocaleCode('en'), title: 'Late'),
+          );
+        }
+
+        await load;
+        expect(controller.detail, isNull);
+        expect(controller.error, isNull);
+        expect(notifications, 1);
+      },
+    );
+  }
+
   test(
     'detail controller ignores stale responses on locale change and supports fallback-shaped data',
     () async {

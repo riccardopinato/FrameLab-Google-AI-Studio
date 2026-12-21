@@ -33,6 +33,14 @@ class CatalogDetailController extends ChangeNotifier {
     unawaited(_load());
   }
 
+  @override
+  void dispose() {
+    // A detail read can finish after the user has left the route. Invalidate
+    // it using the same serial guard as a superseded locale or retry request.
+    _requestSerial++;
+    super.dispose();
+  }
+
   Future<void> _load() async {
     final serial = ++_requestSerial;
     _isLoading = true;
