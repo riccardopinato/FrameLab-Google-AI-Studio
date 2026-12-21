@@ -1,7 +1,7 @@
 {
   "formatVersion": "1.0",
   "packageId": "framelab-bundled-catalog",
-  "packageVersion": 4,
+  "packageVersion": 5,
   "generatedAt": "2026-11-19T15:13:00.778Z",
   "baseLocale": "en",
   "locales": [
@@ -242,12 +242,12 @@
       "checksum": "fnv1a64:ef8c5490a77abde4",
       "altTexts": {
         "en": "Abstract FrameLab cover for exposure.",
-        "it": "Copertina astratta FrameLab dedicata a exposure.",
-        "es": "Portada abstracta de FrameLab sobre exposure.",
-        "fr": "Couverture abstraite FrameLab consacrée à exposure.",
-        "de": "Abstraktes FrameLab-Titelbild zum Thema exposure.",
-        "pt": "Capa abstrata FrameLab sobre exposure.",
-        "pt-BR": "Capa abstrata FrameLab sobre exposure."
+        "it": "Copertina astratta FrameLab dedicata all’esposizione.",
+        "es": "Portada abstracta de FrameLab sobre la exposición.",
+        "fr": "Couverture abstraite FrameLab consacrée à l’exposition.",
+        "de": "Abstraktes FrameLab-Titelbild zum Thema Belichtung.",
+        "pt": "Capa abstrata FrameLab sobre exposição.",
+        "pt-BR": "Capa abstrata FrameLab sobre exposição."
       },
       "captions": {},
       "credit": "FrameLab editorial team",
@@ -276,12 +276,12 @@
       "checksum": "fnv1a64:3aeb10d8f29dcd1a",
       "altTexts": {
         "en": "Abstract FrameLab cover for light.",
-        "it": "Copertina astratta FrameLab dedicata a light.",
-        "es": "Portada abstracta de FrameLab sobre light.",
-        "fr": "Couverture abstraite FrameLab consacrée à light.",
-        "de": "Abstraktes FrameLab-Titelbild zum Thema light.",
-        "pt": "Capa abstrata FrameLab sobre light.",
-        "pt-BR": "Capa abstrata FrameLab sobre light."
+        "it": "Copertina astratta FrameLab dedicata alla luce.",
+        "es": "Portada abstracta de FrameLab sobre la luz.",
+        "fr": "Couverture abstraite FrameLab consacrée à la lumière.",
+        "de": "Abstraktes FrameLab-Titelbild zum Thema Licht.",
+        "pt": "Capa abstrata FrameLab sobre luz.",
+        "pt-BR": "Capa abstrata FrameLab sobre luz."
       },
       "captions": {},
       "credit": "FrameLab editorial team",
@@ -310,12 +310,12 @@
       "checksum": "fnv1a64:99275deb1fafdadc",
       "altTexts": {
         "en": "Abstract FrameLab cover for composition.",
-        "it": "Copertina astratta FrameLab dedicata a composition.",
-        "es": "Portada abstracta de FrameLab sobre composition.",
-        "fr": "Couverture abstraite FrameLab consacrée à composition.",
-        "de": "Abstraktes FrameLab-Titelbild zum Thema composition.",
-        "pt": "Capa abstrata FrameLab sobre composition.",
-        "pt-BR": "Capa abstrata FrameLab sobre composition."
+        "it": "Copertina astratta FrameLab dedicata alla composizione.",
+        "es": "Portada abstracta de FrameLab sobre la composición.",
+        "fr": "Couverture abstraite FrameLab consacrée à la composition.",
+        "de": "Abstraktes FrameLab-Titelbild zum Thema Komposition.",
+        "pt": "Capa abstrata FrameLab sobre composição.",
+        "pt-BR": "Capa abstrata FrameLab sobre composição."
       },
       "captions": {},
       "credit": "FrameLab editorial team",
@@ -344,12 +344,12 @@
       "checksum": "fnv1a64:41cf3d8570b40dc8",
       "altTexts": {
         "en": "Abstract FrameLab cover for focus.",
-        "it": "Copertina astratta FrameLab dedicata a focus.",
-        "es": "Portada abstracta de FrameLab sobre focus.",
-        "fr": "Couverture abstraite FrameLab consacrée à focus.",
-        "de": "Abstraktes FrameLab-Titelbild zum Thema focus.",
-        "pt": "Capa abstrata FrameLab sobre focus.",
-        "pt-BR": "Capa abstrata FrameLab sobre focus."
+        "it": "Copertina astratta FrameLab dedicata alla messa a fuoco.",
+        "es": "Portada abstracta de FrameLab sobre el enfoque.",
+        "fr": "Couverture abstraite FrameLab consacrée à la mise au point.",
+        "de": "Abstraktes FrameLab-Titelbild zum Thema Fokus.",
+        "pt": "Capa abstrata FrameLab sobre focagem.",
+        "pt-BR": "Capa abstrata FrameLab sobre foco."
       },
       "captions": {},
       "credit": "FrameLab editorial team",
@@ -378,12 +378,12 @@
       "checksum": "fnv1a64:54aa202e54adb6fd",
       "altTexts": {
         "en": "Abstract FrameLab cover for motion.",
-        "it": "Copertina astratta FrameLab dedicata a motion.",
-        "es": "Portada abstracta de FrameLab sobre motion.",
-        "fr": "Couverture abstraite FrameLab consacrée à motion.",
-        "de": "Abstraktes FrameLab-Titelbild zum Thema motion.",
-        "pt": "Capa abstrata FrameLab sobre motion.",
-        "pt-BR": "Capa abstrata FrameLab sobre motion."
+        "it": "Copertina astratta FrameLab dedicata al movimento.",
+        "es": "Portada abstracta de FrameLab sobre el movimiento.",
+        "fr": "Couverture abstraite FrameLab consacrée au mouvement.",
+        "de": "Abstraktes FrameLab-Titelbild zum Thema Bewegung.",
+        "pt": "Capa abstrata FrameLab sobre movimento.",
+        "pt-BR": "Capa abstrata FrameLab sobre movimento."
       },
       "captions": {},
       "credit": "FrameLab editorial team",
@@ -412,12 +412,12 @@
       "checksum": "fnv1a64:f75a5be8fb20bf94",
       "altTexts": {
         "en": "Abstract FrameLab cover for workflow.",
-        "it": "Copertina astratta FrameLab dedicata a workflow.",
-        "es": "Portada abstracta de FrameLab sobre workflow.",
-        "fr": "Couverture abstraite FrameLab consacrée à workflow.",
-        "de": "Abstraktes FrameLab-Titelbild zum Thema workflow.",
-        "pt": "Capa abstrata FrameLab sobre workflow.",
-        "pt-BR": "Capa abstrata FrameLab sobre workflow."
+        "it": "Copertina astratta FrameLab dedicata al flusso di lavoro.",
+        "es": "Portada abstracta de FrameLab sobre el flujo de trabajo.",
+        "fr": "Couverture abstraite FrameLab consacrée au flux de travail.",
+        "de": "Abstraktes FrameLab-Titelbild zum Thema Arbeitsablauf.",
+        "pt": "Capa abstrata FrameLab sobre fluxo de trabalho.",
+        "pt-BR": "Capa abstrata FrameLab sobre fluxo de trabalho."
       },
       "captions": {},
       "credit": "FrameLab editorial team",
