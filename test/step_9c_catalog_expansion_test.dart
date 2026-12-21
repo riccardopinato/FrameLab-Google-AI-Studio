@@ -125,6 +125,28 @@ void main() {
     },
   );
 
+  test('bundled cover alt text uses the local photography glossary', () {
+    final assets = (root['assets'] as List).cast<Map<String, dynamic>>();
+    final tags = (root['tags'] as List).cast<Map<String, dynamic>>();
+    expect(assets, hasLength(6));
+    for (final asset in assets) {
+      final id = asset['id'] as String;
+      final topic = id.substring('asset-cover-'.length);
+      final tagsForTopic = tags.singleWhere((tag) => tag['id'] == 'tag-$topic');
+      final labels = (tagsForTopic['labels'] as Map).cast<String, String>();
+      final alt = (asset['altTexts'] as Map).cast<String, String>();
+      expect(alt.keys.toSet(), CatalogQualityValidator.requiredLocales);
+      expect(alt['en'], 'Abstract FrameLab cover for $topic.');
+      for (final locale in alt.keys.where((locale) => locale != 'en')) {
+        expect(
+          alt[locale],
+          endsWith('${labels[locale]}.'),
+          reason: '$id/$locale must use the localized topic',
+        );
+      }
+    }
+  });
+
   test('all A1 records are queryable offline in Italian', () async {
     final database = AppDatabase(
       NativeDatabase(File('${temporaryDirectory.path}/catalog.sqlite')),
