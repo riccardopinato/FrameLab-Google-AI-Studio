@@ -29,9 +29,61 @@ def verify(apk: Path, badging: str, permissions: str, signer: str, version: str)
     requested |= set(re.findall(r"^uses-permission(?:-sdk-\d+)?: name='([^']+)'", badging, re.M))
     if requested - {LOCAL_PERMISSION}:
         raise ValueError(f"Unreviewed merged APK permissions: {sorted(requested)}")
-    sha = re.search(r"certificate SHA-256 digest: ([0-9a-f]{64})", signer, re.I)
-    if not sha or not re.search(r"certificate DN: .*CN=Android Debug(?:,|$)", signer, re.M):
-        raise ValueError("APK is not signed with the expected disposable Android debug identity")
+    # apksigner already verified the APK in CI. Parse its receipt fail-closed.
+    # Known current scheme-prefixed and legacy numbered single-signer formats.
+    label = r"(Signer #1|V(?:1|2|3|3\.1|3\.2|4) Signer:)"
+    critical = re.compile(r"certificate\s*(?:DN\b|SHA\s*-\s*256\s*digest\b)", re.I)
+    count_marker = re.compile(r"number\s*of\s*signers\b", re.I)
+    dn_by_signer = {}
+    digest_by_signer = {}
+    counts = []
+    verifies = []
+    expected_dn = {"C": "US", "O": "Android", "CN": "Android Debug"}
+    error = "APK is not signed with the expected single disposable Android debug identity"
+
+    for line in signer.splitlines():
+        if re.search(r"does\s+not\s+verify", line, re.I):
+            raise ValueError(error)
+        if line.strip().lower() == "verifies":
+            verifies.append(line)
+        if count_marker.search(line):
+            match_count = re.fullmatch(r"Number of signers: (\d+)", line)
+            if not match_count:
+                raise ValueError(error)
+            counts.append(match_count[1])
+        if not critical.search(line):
+            continue
+        match_dn = re.fullmatch(label + r" certificate DN: (.+)", line)
+        match_digest = re.fullmatch(label + r" certificate SHA-256 digest: ([0-9a-fA-F]{64})", line)
+        if match_dn:
+            signer_label, dn = match_dn.groups()
+            parts = [part.strip().partition("=") for part in dn.split(",")]
+            if (
+                signer_label in dn_by_signer
+                or len(parts) != len(expected_dn)
+                or any(sep != "=" for _, sep, _ in parts)
+                or {key: value for key, _, value in parts} != expected_dn
+            ):
+                raise ValueError(error)
+            dn_by_signer[signer_label] = dn
+        elif match_digest:
+            signer_label, digest = match_digest.groups()
+            if signer_label in digest_by_signer:
+                raise ValueError(error)
+            digest_by_signer[signer_label] = digest.lower()
+        else:
+            raise ValueError(error)
+
+    if (
+        verifies != ["Verifies"]
+        or counts != ["1"]
+        or not dn_by_signer
+        or set(dn_by_signer) != set(digest_by_signer)
+        or len(set(digest_by_signer.values())) != 1
+        or ("Signer #1" in dn_by_signer and len(dn_by_signer) != 1)
+    ):
+        raise ValueError(error)
+    certificate_sha256 = next(iter(digest_by_signer.values()))
     with zipfile.ZipFile(apk) as bundle:
         so = sorted(p for p in bundle.namelist() if p.startswith("lib/") and p.endswith(".so"))
         if not any(p.startswith("lib/arm64-v8a/") for p in so):
@@ -49,7 +101,7 @@ def verify(apk: Path, badging: str, permissions: str, signer: str, version: str)
         "minSdk": int(m[1]) if (m := re.search(r"^sdkVersion:'(\d+)'", badging, re.M)) else None,
         "apkSha256": digest,
         "apkBytes": apk.stat().st_size,
-        "certificateSha256": sha[1].lower(),
+        "certificateSha256": certificate_sha256,
         "requestedPermissions": sorted(requested),
         "nativeLibraries": so,
         "releaseAuthorization": False,
