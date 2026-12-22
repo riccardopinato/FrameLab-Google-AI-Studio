@@ -9,7 +9,9 @@ from framelab_qa_apk import APK_PROFILE, LOCAL_PERMISSION, verify
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "com.framelab.framelab"
 GOOD = f"package: name='{PACKAGE}' versionCode='1' versionName='0.1.0'\ntargetSdkVersion:'36'\nsdkVersion:'24'\n"
-SIGN = "Signer #1 certificate DN: CN=Android Debug, O=Android, C=US\nSigner #1 certificate SHA-256 digest: " + ("f" * 64)
+SIGN = ("Verifies\nNumber of signers: 1\n"
+        "V2 Signer: certificate DN: C=US, O=Android, CN=Android Debug\n"
+        "V2 Signer: certificate SHA-256 digest: " + ("f" * 64))
 
 
 class FrameLabQaContract(unittest.TestCase):
@@ -37,6 +39,49 @@ class FrameLabQaContract(unittest.TestCase):
             verify(self.apk, GOOD, "uses-permission-sdk-23: name='android.permission.INTERNET'", SIGN, "0.1.0+1")
         with self.assertRaises(ValueError):
             verify(self.apk, GOOD, "", SIGN.replace("Android Debug", "Private Key"), "0.1.0+1")
+
+    def test_signer_receipt_rejects_mismatched_labels_and_multiple_identities(self):
+        combined = (
+            SIGN.replace("Number of signers: 1", "Number of signers: 2")
+            + "\nV2 Signer #2: certificate DN: CN=Other Key\n"
+            + "V2 Signer #2: certificate SHA-256 digest: " + ("a" * 64)
+        )
+        invalid = (
+            SIGN.replace("Verifies\n", ""),
+            SIGN.replace("Number of signers: 1\n", ""),
+            combined,
+            SIGN.replace("V2 Signer: certificate SHA-256", "V3 Signer: certificate SHA-256"),
+            SIGN.replace("CN=Android Debug", "NotCN=Android Debug"),
+            SIGN + "\nV2 Signer: certificate SHA-256 digest: " + ("a" * 64),
+            SIGN + "\nV2 Signer: certificate SHA-256 digest: malformed",
+            SIGN + "\nNumber of signers: unknown",
+            SIGN + "\nV2 Signer:certificate DN: CN=Android Debug",
+            SIGN + "\nV2 Signer: certificate SHA-256 digest:" + ("f" * 64),
+            SIGN + "\nNumber of signers:1",
+            SIGN + "\nDOES NOT VERIFY",
+            SIGN + "\nVerifies",
+            SIGN.replace("V2 Signer:", "Arbitrary:"),
+            SIGN.replace("V2 Signer:", "Signer #2"),
+            SIGN.replace("V2 Signer:", "Source Stamp Signer:"),
+            SIGN.replace("C=US, O=Android, CN=Android Debug", "CN=Android Debug, C=US, O=Android, CN=Android Debug"),
+            SIGN.replace("C=US, O=Android, CN=Android Debug", r"O=Foo\,CN=Android Debug,C=US"),
+            SIGN + "\nV3 Signer: certificate DN: CN=Android Debug, O=Android, C=US\n"
+            + "V3 Signer: certificate SHA-256 digest: " + ("a" * 64),
+        )
+        for receipt in invalid:
+            with self.subTest(receipt=receipt), self.assertRaises(ValueError):
+                verify(self.apk, GOOD, "", receipt, "0.1.0+1")
+
+    def test_legacy_numbered_single_signer_is_accepted(self):
+        legacy = SIGN.replace("V2 Signer:", "Signer #1")
+        self.assertEqual("f" * 64, verify(self.apk, GOOD, "", legacy, "0.1.0+1")["certificateSha256"])
+
+    def test_same_certificate_across_schemes_is_not_multiple_identities(self):
+        alternate = (
+            SIGN + "\nV3 Signer: certificate DN: CN=Android Debug, O=Android, C=US\n"
+            + "V3 Signer: certificate SHA-256 digest: " + ("f" * 64)
+        )
+        self.assertEqual("f" * 64, verify(self.apk, GOOD, "", alternate, "0.1.0+1")["certificateSha256"])
 
     def test_production_storage_probe_is_opt_in_and_emulator_scoped(self):
         runner = (ROOT / "scripts/run_step_8c_android_qa.sh").read_text()
