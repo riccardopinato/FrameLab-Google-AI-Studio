@@ -67,6 +67,25 @@ void registerStep8bAppUiJourney() {
     await tester.tap(find.text('Explore').last);
     await _pumpUntilFound(tester, find.text('Explore catalog'));
     await _pumpUntilFound(tester, find.text('Align the focus plane in macro'));
+    // Search resets the visible catalog immediately, even while the SQLite
+    // query is debounced. Stale cards must not remain actionable.
+    final catalogSearch = find.descendant(
+      of: find.byKey(const ValueKey('catalog-scroll')),
+      matching: find.byType(TextField),
+    );
+    await _pumpUntilFound(tester, catalogSearch);
+    expect(catalogSearch, findsOneWidget);
+    await tester.enterText(catalogSearch, 'zzframelabnomatchzz');
+    await tester.pump();
+    expect(tester.widget<TextField>(catalogSearch).controller!.text,
+        'zzframelabnomatchzz');
+    expect(find.text('Align the focus plane in macro'), findsNothing,
+        reason: 'Obsolete catalog results stayed visible after a query change');
+    await _dismissKeyboard(tester);
+    await _pumpUntilFound(tester, find.text('No search results'));
+    await _tapVisible(tester, find.byTooltip('Clear search'));
+    await _pumpUntilFound(tester, find.text('Align the focus plane in macro'));
+    expect(tester.widget<TextField>(catalogSearch).controller!.text, isEmpty);
     await _tapVisible(
       tester,
       find.bySemanticsLabel('Open Align the focus plane in macro').first,
@@ -153,7 +172,7 @@ void registerStep8bAppUiJourney() {
       reason: 'Archive search unmounted after input',
     );
     expect(tester.widget<TextField>(search).controller!.text, 'Sunset');
-    await _dismissArchiveKeyboard(tester);
+    await _dismissKeyboard(tester);
     await _awaitArchiveTitle(tester, archiveTitle);
     expect(archiveTitle, findsOneWidget);
     await _tapVisible(tester, find.text('All statuses'));
@@ -210,7 +229,7 @@ void registerStep8bAppUiJourney() {
     // On Android the IME and the narrower viewport can leave the result sliver
     // unbuilt below the filter controls. Dismiss input and reveal it as a user
     // would, then keep the original no-match and clear-filter assertions.
-    await _dismissArchiveKeyboard(tester);
+    await _dismissKeyboard(tester);
     await _pumpTransition(tester);
     final noResults = find.text('No saved content found');
     if (noResults.evaluate().isEmpty) {
@@ -280,7 +299,7 @@ void registerStep8bAppUiJourney() {
     await tester.enterText(search, 'Sunset');
     await tester.pump();
     expect(tester.widget<TextField>(search).controller!.text, 'Sunset');
-    await _dismissArchiveKeyboard(tester);
+    await _dismissKeyboard(tester);
     await _awaitArchiveTitle(tester, archiveTitle);
     expect(archiveTitle, findsOneWidget);
     expect(savedNote, findsOneWidget);
@@ -368,7 +387,7 @@ Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.tap(finder.last);
 }
 
-Future<void> _dismissArchiveKeyboard(WidgetTester tester) async {
+Future<void> _dismissKeyboard(WidgetTester tester) async {
   FocusManager.instance.primaryFocus?.unfocus();
   const quantum = Duration(milliseconds: 50);
   for (
