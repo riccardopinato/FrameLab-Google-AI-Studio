@@ -11,6 +11,88 @@ import 'package:framelab/l10n/app_localizations.dart';
 
 void main() {
   group('Step 5C catalog controller', () {
+    testWidgets('search retires in-flight old pages before debounce', (tester) async {
+      final initial = Completer<CatalogPage>();
+      final stale = Completer<CatalogPage>();
+      final fresh = Completer<CatalogPage>();
+      final repo = _ControlledCatalogRepository([initial, stale, fresh]);
+      final controller = CatalogController(repo, const LocaleCode('en'));
+      addTearDown(controller.dispose);
+      unawaited(controller.loadInitial());
+      initial.complete(CatalogPage(items: [_content('old')], hasMore: true));
+      await tester.pump();
+      unawaited(controller.loadNextPage());
+      expect(controller.isLoadingMore, isTrue);
+      controller.setQuery('new');
+      expect(controller.isInitialLoading, isTrue);
+      expect(controller.isLoadingMore, isFalse);
+      expect(controller.hasMore, isFalse);
+      stale.complete(CatalogPage(items: [_content('stale')], hasMore: true));
+      await tester.pump();
+      expect(controller.items.map((e) => e.item.id), ['old']);
+      await controller.loadNextPage();
+      await controller.retryNextPage();
+      expect(repo._index, 2);
+      await tester.pump(catalogSearchDebounce);
+      expect(repo._index, 3);
+      fresh.complete(CatalogPage(items: [_content('new')], hasMore: false));
+      await tester.pump();
+      expect(controller.items.map((e) => e.item.id), ['new']);
+      expect(controller.isInitialLoading, isFalse);
+    });
+
+    testWidgets('filter supersedes pending search instead of doing two reads', (tester) async {
+      final repo = _FakeCatalogRepository(pages: [
+        CatalogPage(items: [_content('old')], hasMore: true),
+        CatalogPage(items: [_content('new')], hasMore: false),
+      ]);
+      final controller = CatalogController(repo, const LocaleCode('en'));
+      addTearDown(controller.dispose);
+      await controller.loadInitial();
+      controller.setQuery('new');
+      await controller.loadNextPage();
+      expect(repo.calls, hasLength(1));
+      controller.setFilter(const CatalogFilter(type: ContentType.tip));
+      await tester.pump();
+      expect(repo.calls, hasLength(2));
+      expect(repo.calls.last.query, 'new');
+      expect(repo.calls.last.offset, 0);
+      expect(repo.calls.last.filter.type, ContentType.tip);
+      await tester.pump(catalogSearchDebounce);
+      expect(repo.calls, hasLength(2));
+    });
+
+    test('disposed controller ignores late success and failure', () async {
+      for (final fail in [false, true]) {
+        final completer = Completer<CatalogPage>();
+        final repo = _ControlledCatalogRepository([completer]);
+        final controller = CatalogController(repo, const LocaleCode('en'));
+        final pending = controller.loadInitial();
+        controller.dispose();
+        if (fail) {
+          completer.completeError(StateError('late'));
+        } else {
+          completer.complete(CatalogPage(items: [_content('late')], hasMore: true));
+        }
+        await expectLater(pending, completes);
+        expect(controller.items, isEmpty);
+        controller.setQuery('disposed');
+        controller.setLocale(const LocaleCode('it'));
+        await controller.refresh();
+        expect(repo._index, 1);
+      }
+    });
+
+    testWidgets('unmounting catalog while reading does not report an exception', (tester) async {
+      final pending = Completer<CatalogPage>();
+      final repo = _ControlledCatalogRepository([pending]);
+      await _pumpCatalog(tester, repo);
+      await tester.pumpWidget(const SizedBox.shrink());
+      pending.complete(CatalogPage(items: [_content('late')], hasMore: false));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+
     test('loads initial page and next page without duplicates', () async {
       final repo = _FakeCatalogRepository(
         pages: [
