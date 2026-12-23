@@ -31,6 +31,7 @@ class CatalogController extends ChangeNotifier {
   Object? _nextPageError;
   int _requestSerial = 0;
   Timer? _debounceTimer;
+  bool _disposed = false;
 
   LocaleCode get locale => _locale;
   String get query => _query;
@@ -56,15 +57,22 @@ class CatalogController extends ChangeNotifier {
   Future<void> loadInitial() => _load(reset: true);
 
   void setLocale(LocaleCode locale) {
-    if (_locale == locale) return;
+    if (_disposed || _locale == locale) return;
     _locale = locale;
     unawaited(_load(reset: true));
   }
 
   void setQuery(String value) {
-    if (_query == value) return;
+    if (_disposed || _query == value) return;
     _query = value;
     _debounceTimer?.cancel();
+    // Invalidate immediately; the previous page offset and results belong to a different query.
+    ++_requestSerial;
+    _isInitialLoading = true;
+    _isLoadingMore = false;
+    _hasMore = false;
+    _initialError = null;
+    _nextPageError = null;
     _debounceTimer = Timer(_debounce, () => _load(reset: true));
     notifyListeners();
   }
@@ -72,10 +80,9 @@ class CatalogController extends ChangeNotifier {
   void clearQuery() => setQuery('');
 
   void setFilter(CatalogFilter filter) {
-    if (_sameFilter(_filter, filter)) return;
+    if (_disposed || _sameFilter(_filter, filter)) return;
     _filter = filter;
     unawaited(_load(reset: true));
-    notifyListeners();
   }
 
   void clearFilters() => setFilter(const CatalogFilter());
@@ -93,7 +100,9 @@ class CatalogController extends ChangeNotifier {
   }
 
   Future<void> loadNextPage() {
-    if (!_hasMore || _isInitialLoading || _isLoadingMore) return Future.value();
+    if (_disposed || !_hasMore || _isInitialLoading || _isLoadingMore) {
+      return Future.value();
+    }
     return _load(reset: false);
   }
 
@@ -102,10 +111,19 @@ class CatalogController extends ChangeNotifier {
   Future<void> refresh() => _load(reset: true);
 
   Future<void> _load({required bool reset}) async {
-    if (!reset && _isLoadingMore) return;
+    if (_disposed ||
+        (!reset && (!_hasMore || _isInitialLoading || _isLoadingMore))) {
+      return;
+    }
+    if (reset) {
+      // A filter, locale or refresh may supersede a pending search timer.
+      _debounceTimer?.cancel();
+      _debounceTimer = null;
+    }
     final serial = ++_requestSerial;
     if (reset) {
       _isInitialLoading = true;
+      _isLoadingMore = false;
       _initialError = null;
       _nextPageError = null;
       _hasMore = false;
@@ -157,7 +175,10 @@ class CatalogController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
+    ++_requestSerial;
     _debounceTimer?.cancel();
+    _debounceTimer = null;
     super.dispose();
   }
 }

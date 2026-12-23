@@ -190,6 +190,25 @@ class AppLocalizationsIt extends AppLocalizations {
       'Non è stato possibile salvare le preferenze. Riprova.';
 
   @override
+  String get profilePrivacyTitle => 'Privacy e dati locali';
+
+  @override
+  String get profilePrivacyLocalData =>
+      'FrameLab conserva preferenze fotografiche, lingua, attrezzatura, contenuti salvati, raccolte, note e progressi in un database locale. Usa questi dati per personalizzare i suggerimenti e organizzare il tuo archivio. Il catalogo incluso funziona offline.';
+
+  @override
+  String get profilePrivacyBackup =>
+      'Questa versione non usa account, annunci, acquisti, caricamento di foto o sincronizzazione cloud gestita dall’app. Android può effettuare backup o trasferire dati dell’app in base al dispositivo e alle impostazioni di sistema. La memoria locale non garantisce che i dati non lascino mai il dispositivo.';
+
+  @override
+  String get profilePrivacyControls =>
+      'Puoi modificare le preferenze nel Profilo e rimuovere i contenuti salvati o le raccolte nell’Archivio. Eliminare una raccolta conserva i contenuti salvati che conteneva.';
+
+  @override
+  String get profilePrivacyNotice =>
+      'Queste informazioni descrivono l’app attuale e non costituiscono l’informativa privacy definitiva.';
+
+  @override
   String get catalogTitle => 'Esplora catalogo';
 
   @override

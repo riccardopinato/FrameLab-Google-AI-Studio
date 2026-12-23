@@ -9,9 +9,14 @@ class OnboardingPage extends StatelessWidget {
   final ProfileRepository repository;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    body: SafeArea(
-      child: ProfileEditor(profile: null, onSave: repository.save),
+  Widget build(BuildContext context) => Navigator(
+    onGenerateRoute: (settings) => MaterialPageRoute<void>(
+      settings: settings,
+      builder: (_) => Scaffold(
+        body: SafeArea(
+          child: ProfileEditor(profile: null, onSave: repository.save),
+        ),
+      ),
     ),
   );
 }
