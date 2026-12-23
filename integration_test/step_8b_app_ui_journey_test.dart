@@ -60,6 +60,20 @@ void registerStep8bAppUiJourney() {
 
     // Onboarding and bootstrap are exercised through the real app tree.
     await _pumpUntilFound(tester, find.text('Set up your photography profile'));
+    final privacyEntry = find.byKey(const ValueKey('profile-privacy-info'));
+    await _tapVisible(tester, privacyEntry);
+    final privacyDialog = find.byKey(const ValueKey('profile-privacy-dialog'));
+    await _pumpUntilFound(tester, privacyDialog);
+    expect(
+      find.descendant(
+        of: privacyDialog,
+        matching: find.textContaining('Android may back up or transfer app data'),
+      ),
+      findsOneWidget,
+    );
+    await _tapVisible(tester, find.byKey(const ValueKey('profile-privacy-close')));
+    await _pumpTransition(tester);
+    expect(privacyDialog, findsNothing);
     await _tapVisible(tester, find.text('Save preferences'));
     await _pumpUntilFound(tester, find.text('Your photography, at your pace'));
 

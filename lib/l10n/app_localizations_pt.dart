@@ -190,6 +190,25 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi possível guardar as suas preferências. Tente novamente.';
 
   @override
+  String get profilePrivacyTitle => 'Privacidade e dados locais';
+
+  @override
+  String get profilePrivacyLocalData =>
+      'O FrameLab guarda preferências de fotografia, idioma, equipamento, conteúdos guardados, coleções, notas e progresso numa base de dados local. Utiliza estes dados para personalizar sugestões e organizar a biblioteca. O catálogo incluído funciona offline.';
+
+  @override
+  String get profilePrivacyBackup =>
+      'Esta versão não utiliza contas, anúncios, compras, carregamento de fotografias ou sincronização na nuvem gerida pela aplicação. O Android pode efetuar cópias de segurança ou transferir dados da aplicação consoante o dispositivo e as definições do sistema. O armazenamento local não garante que os dados nunca saiam do dispositivo.';
+
+  @override
+  String get profilePrivacyControls =>
+      'Pode alterar as preferências no Perfil e remover conteúdos guardados ou coleções na Biblioteca. Eliminar uma coleção mantém os conteúdos guardados que continha.';
+
+  @override
+  String get profilePrivacyNotice =>
+      'Estas informações descrevem a aplicação atual e não constituem a política de privacidade definitiva.';
+
+  @override
   String get catalogTitle => 'Explorar catálogo';
 
   @override
@@ -844,6 +863,25 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get profileSaveError =>
       'Não foi possível salvar suas preferências. Tente novamente.';
+
+  @override
+  String get profilePrivacyTitle => 'Privacidade e dados locais';
+
+  @override
+  String get profilePrivacyLocalData =>
+      'O FrameLab armazena preferências de fotografia, idioma, equipamento, conteúdos salvos, coleções, anotações e progresso em um banco de dados local. Usa esses dados para personalizar sugestões e organizar sua biblioteca. O catálogo incluído funciona offline.';
+
+  @override
+  String get profilePrivacyBackup =>
+      'Esta versão não usa contas, anúncios, compras, envio de fotos ou sincronização na nuvem gerenciada pelo aplicativo. O Android pode fazer backup ou transferir dados do aplicativo dependendo do dispositivo e das configurações do sistema. O armazenamento local não garante que os dados nunca saiam do dispositivo.';
+
+  @override
+  String get profilePrivacyControls =>
+      'Você pode alterar as preferências no Perfil e remover conteúdos salvos ou coleções na Biblioteca. Excluir uma coleção mantém os conteúdos salvos que ela continha.';
+
+  @override
+  String get profilePrivacyNotice =>
+      'Estas informações descrevem o aplicativo atual e não constituem a política de privacidade definitiva.';
 
   @override
   String get catalogTitle => 'Explorar catálogo';
