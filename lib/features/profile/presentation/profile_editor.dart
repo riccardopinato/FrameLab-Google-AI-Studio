@@ -56,6 +56,14 @@ class _ProfileEditorState extends State<ProfileEditor> {
               ? l10n.onboardingDescription
               : l10n.profileDescription,
         ),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            key: const ValueKey('profile-privacy-info'),
+            onPressed: () => _showPrivacyInfo(l10n),
+            child: Text(l10n.profilePrivacyTitle),
+          ),
+        ),
         const SizedBox(height: FrameLabSpacing.large),
         _section(l10n.profileSkillLevel, _skillChoices(l10n)),
         _section(l10n.profileTopics, _choiceSet(_topics, _topicsFor(l10n))),
@@ -97,6 +105,30 @@ class _ProfileEditorState extends State<ProfileEditor> {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _showPrivacyInfo(AppLocalizations l10n) async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        key: const ValueKey('profile-privacy-dialog'),
+        scrollable: true,
+        title: Text(l10n.profilePrivacyTitle),
+        content: Text([
+          l10n.profilePrivacyLocalData,
+          l10n.profilePrivacyBackup,
+          l10n.profilePrivacyControls,
+          l10n.profilePrivacyNotice,
+        ].join('\n\n')),
+        actions: [
+          TextButton(
+            key: const ValueKey('profile-privacy-close'),
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(MaterialLocalizations.of(context).closeButtonLabel),
+          ),
+        ],
+      ),
     );
   }
 

@@ -85,7 +85,7 @@ void main() {
       of: find.text('Save changes'),
       matching: find.byType(FilledButton),
     );
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.scrollUntilVisible(save, 180);
     await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
@@ -217,6 +217,69 @@ void main() {
 
     expect(find.text('Esplora'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('privacy information is accessible in every locale without saving', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var saves = 0;
+    for (final locale in AppLocalizations.supportedLocales) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(locale.toLanguageTag()),
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(2),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ProfileEditor(
+              profile: _profile(),
+              onSave: (_) async {
+                saves++;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final entry = find.byKey(const ValueKey('profile-privacy-info'));
+      if (entry.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(entry, 120);
+      }
+      await tester.ensureVisible(entry);
+      final l10n = AppLocalizations.of(tester.element(entry))!;
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      final dialog = find.byKey(const ValueKey('profile-privacy-dialog'));
+      expect(dialog, findsOneWidget);
+      expect(tester.widget<AlertDialog>(dialog).scrollable, isTrue);
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text([
+            l10n.profilePrivacyLocalData,
+            l10n.profilePrivacyBackup,
+            l10n.profilePrivacyControls,
+            l10n.profilePrivacyNotice,
+          ].join('\n\n')),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('profile-privacy-close')));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(saves, 0);
+    }
   });
 
   test('supports the planned locales', () {
