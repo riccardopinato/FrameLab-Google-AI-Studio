@@ -47,7 +47,7 @@ class _FrameLabAppState extends State<FrameLabApp> {
   late final ProfileRepository _repository;
   late final CatalogRepository _catalogRepository;
   late final LibraryRepository _libraryRepository;
-  late final Stream<UserProfile?> _profileStream;
+  late Stream<UserProfile?> _profileStream;
   late final bool _ownsDatabase;
 
   @override
@@ -59,9 +59,9 @@ class _FrameLabAppState extends State<FrameLabApp> {
       _database = database;
       _repository = DriftProfileRepository(database);
       final driftCatalogRepository = DriftCatalogRepository(database);
-      _catalogRepository = _BootstrappedCatalogRepository(
+      _catalogRepository = BootstrappedCatalogRepository(
         driftCatalogRepository,
-        BundledCatalogBootstrap(database).install(),
+        BundledCatalogBootstrap(database).install,
       );
       _libraryRepository = DriftLibraryRepository(database);
     } else {
@@ -71,7 +71,7 @@ class _FrameLabAppState extends State<FrameLabApp> {
       _catalogRepository = _EmptyCatalogRepository();
       _libraryRepository = _EmptyLibraryRepository();
     }
-    _profileStream = _repository.watch();
+    _profileStream = _watchProfile();
   }
 
   @override
@@ -82,8 +82,9 @@ class _FrameLabAppState extends State<FrameLabApp> {
 
   @override
   Widget build(BuildContext context) {
+    final profileStream = _profileStream;
     return StreamBuilder<UserProfile?>(
-      stream: _profileStream,
+      stream: profileStream,
       builder: (context, snapshot) => MaterialApp.router(
         title: 'FrameLab',
         debugShowCheckedModeBanner: false,
@@ -109,6 +110,32 @@ class _FrameLabAppState extends State<FrameLabApp> {
                   ? const Scaffold(
                       body: Center(child: CircularProgressIndicator()),
                     )
+                  : snapshot.hasError
+                  ? Scaffold(
+                      body: SafeArea(
+                        child: Center(
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  AppLocalizations.of(context)!.homeError,
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 12),
+                                FilledButton(
+                                  onPressed: () => _retryProfile(profileStream),
+                                  child: Text(
+                                    AppLocalizations.of(context)!.catalogRetry,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    )
                   : snapshot.data == null
                   ? OnboardingPage(repository: _repository)
                   : child!,
@@ -117,6 +144,18 @@ class _FrameLabAppState extends State<FrameLabApp> {
         ),
       ),
     );
+  }
+
+  Stream<UserProfile?> _watchProfile() async* {
+    yield* _repository.watch();
+  }
+
+  void _retryProfile(Stream<UserProfile?> failedStream) {
+    // A second callback from the previous error view must not start another read.
+    if (!identical(_profileStream, failedStream)) return;
+    setState(() {
+      _profileStream = _watchProfile();
+    });
   }
 
   Locale? _selectedLocale(UserProfile? profile) {
@@ -206,14 +245,41 @@ class _EmptyCatalogRepository implements CatalogRepository {
   }) => const Stream.empty();
 }
 
-class _BootstrappedCatalogRepository implements CatalogRepository {
-  _BootstrappedCatalogRepository(this._delegate, this._catalogReady);
+@visibleForTesting
+class BootstrappedCatalogRepository implements CatalogRepository {
+  BootstrappedCatalogRepository(
+    this._delegate,
+    this._installCatalog,
+  ) {
+    _catalogReady = _startInstall();
+  }
 
   final CatalogRepository _delegate;
-  final Future<void> _catalogReady;
+  final Future<void> Function() _installCatalog;
+  Future<void>? _catalogReady;
+
+  Future<void> _startInstall() {
+    final ready = Future<void>.sync(_installCatalog);
+    // Startup can fail before there is a consumer (e.g. onboarding).
+    // Observe the error immediately without replacing the original future.
+    unawaited(ready.then<void>((_) {}, onError: (Object _, StackTrace _) {}));
+    return ready;
+  }
+
+  Future<void> _ensureCatalogReady() async {
+    final ready = _catalogReady ??= _startInstall();
+    try {
+      await ready;
+    } catch (_) {
+      // All callers on this attempt see its error. A later request retries;
+      // a stale failure must not invalidate a newer shared attempt.
+      if (identical(_catalogReady, ready)) _catalogReady = null;
+      rethrow;
+    }
+  }
 
   Future<T> _afterCatalogReady<T>(Future<T> Function() action) async {
-    await _catalogReady;
+    await _ensureCatalogReady();
     return action();
   }
 
@@ -262,7 +328,7 @@ class _BootstrappedCatalogRepository implements CatalogRepository {
     required LocaleCode locale,
     CatalogFilter filter = const CatalogFilter(),
   }) async* {
-    await _catalogReady;
+    await _ensureCatalogReady();
     yield* _delegate.watchPublished(locale: locale, filter: filter);
   }
 }
