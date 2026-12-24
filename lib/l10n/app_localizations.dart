@@ -443,6 +443,36 @@ abstract class AppLocalizations {
   /// **'Your preferences could not be saved. Try again.'**
   String get profileSaveError;
 
+  /// No description provided for @profilePrivacyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and local data'**
+  String get profilePrivacyTitle;
+
+  /// No description provided for @profilePrivacyLocalData.
+  ///
+  /// In en, this message translates to:
+  /// **'FrameLab stores photography preferences, language, equipment, saved content, collections, notes and progress in a local app database. It uses these data to personalise suggestions and organise your library. The included catalog works offline.'**
+  String get profilePrivacyLocalData;
+
+  /// No description provided for @profilePrivacyBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'This version has no accounts, ads, purchases, photo uploads or app-managed cloud sync. Android may back up or transfer app data depending on the device and system settings. Local storage does not guarantee that data never leaves the device.'**
+  String get profilePrivacyBackup;
+
+  /// No description provided for @profilePrivacyControls.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your preferences in Profile and remove saved items or collections in Library. Removing a collection keeps its saved items.'**
+  String get profilePrivacyControls;
+
+  /// No description provided for @profilePrivacyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This describes the current app and is not the final privacy policy.'**
+  String get profilePrivacyNotice;
+
   /// No description provided for @catalogTitle.
   ///
   /// In en, this message translates to:

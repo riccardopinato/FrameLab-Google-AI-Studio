@@ -188,6 +188,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your preferences could not be saved. Try again.';
 
   @override
+  String get profilePrivacyTitle => 'Privacy and local data';
+
+  @override
+  String get profilePrivacyLocalData =>
+      'FrameLab stores photography preferences, language, equipment, saved content, collections, notes and progress in a local app database. It uses these data to personalise suggestions and organise your library. The included catalog works offline.';
+
+  @override
+  String get profilePrivacyBackup =>
+      'This version has no accounts, ads, purchases, photo uploads or app-managed cloud sync. Android may back up or transfer app data depending on the device and system settings. Local storage does not guarantee that data never leaves the device.';
+
+  @override
+  String get profilePrivacyControls =>
+      'Change your preferences in Profile and remove saved items or collections in Library. Removing a collection keeps its saved items.';
+
+  @override
+  String get profilePrivacyNotice =>
+      'This describes the current app and is not the final privacy policy.';
+
+  @override
   String get catalogTitle => 'Explore catalog';
 
   @override

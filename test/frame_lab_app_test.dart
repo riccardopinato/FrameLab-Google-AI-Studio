@@ -50,6 +50,56 @@ void main() {
     },
   );
 
+  testWidgets('profile read failure never opens onboarding and retry recovers', (
+    tester,
+  ) async {
+    final repository = _RecoveringProfileRepository();
+    await tester.pumpWidget(FrameLabApp(profileRepository: repository));
+    await tester.pumpAndSettle();
+    expect(find.text('Set up your photography profile'), findsNothing);
+    expect(find.text('Your photography, at your pace'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Try again'), findsOneWidget);
+    expect(repository.saves, 0);
+
+    final retry = find.widgetWithText(FilledButton, 'Try again');
+    final staleCallback = tester.widget<FilledButton>(retry).onPressed!;
+    staleCallback();
+    staleCallback(); // Two taps before the old error view is rebuilt.
+    await tester.pumpAndSettle();
+    expect(repository.attempts, 2);
+    expect(retry, findsOneWidget);
+    expect(find.text('Set up your photography profile'), findsNothing);
+    expect(repository.saves, 0);
+
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.text('Your photography, at your pace'), findsOneWidget);
+    expect(find.text('Set up your photography profile'), findsNothing);
+    expect(repository.saves, 0);
+    expect(repository.attempts, 3);
+  });
+
+  testWidgets('profile stream error after loaded data never opens onboarding', (
+    tester,
+  ) async {
+    final repository = _ControlledProfileRepository();
+    addTearDown(repository.dispose);
+    await tester.pumpWidget(FrameLabApp(profileRepository: repository));
+    repository.emit(_profile());
+    await tester.pumpAndSettle();
+    expect(find.text('Your photography, at your pace'), findsOneWidget);
+
+    repository.emitError(StateError('synthetic read failure'));
+    await tester.pumpAndSettle();
+    expect(find.text('Set up your photography profile'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Try again'), findsOneWidget);
+
+    repository.emit(_profile());
+    await tester.pumpAndSettle();
+    expect(find.text('Your photography, at your pace'), findsOneWidget);
+    expect(find.text('Set up your photography profile'), findsNothing);
+  });
+
   testWidgets('uses a saved manual locale and returns to the device locale', (
     tester,
   ) async {
@@ -85,7 +135,7 @@ void main() {
       of: find.text('Save changes'),
       matching: find.byType(FilledButton),
     );
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.scrollUntilVisible(save, 180);
     await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
@@ -219,6 +269,69 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('privacy information is accessible in every locale without saving', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var saves = 0;
+    for (final locale in AppLocalizations.supportedLocales) {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(locale.toLanguageTag()),
+          locale: locale,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(2),
+            ),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: ProfileEditor(
+              profile: _profile(),
+              onSave: (_) async {
+                saves++;
+              },
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final entry = find.byKey(const ValueKey('profile-privacy-info'));
+      if (entry.evaluate().isEmpty) {
+        await tester.scrollUntilVisible(entry, 120);
+      }
+      await tester.ensureVisible(entry);
+      final l10n = AppLocalizations.of(tester.element(entry))!;
+      await tester.tap(entry);
+      await tester.pumpAndSettle();
+      final dialog = find.byKey(const ValueKey('profile-privacy-dialog'));
+      expect(dialog, findsOneWidget);
+      expect(tester.widget<AlertDialog>(dialog).scrollable, isTrue);
+      expect(
+        find.descendant(
+          of: dialog,
+          matching: find.text([
+            l10n.profilePrivacyLocalData,
+            l10n.profilePrivacyBackup,
+            l10n.profilePrivacyControls,
+            l10n.profilePrivacyNotice,
+          ].join('\n\n')),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey('profile-privacy-close')));
+      await tester.pumpAndSettle();
+      expect(dialog, findsNothing);
+      expect(saves, 0);
+    }
+  });
+
   test('supports the planned locales', () {
     expect(
       AppLocalizations.supportedLocales,
@@ -277,6 +390,7 @@ class _ControlledProfileRepository implements ProfileRepository {
   final _controller = StreamController<UserProfile?>.broadcast();
 
   void emit(UserProfile? profile) => _controller.add(profile);
+  void emitError(Object error) => _controller.addError(error);
   Future<void> dispose() => _controller.close();
 
   @override
@@ -287,4 +401,27 @@ class _ControlledProfileRepository implements ProfileRepository {
 
   @override
   Stream<UserProfile?> watch() => _controller.stream;
+}
+
+class _RecoveringProfileRepository implements ProfileRepository {
+  int attempts = 0;
+  int saves = 0;
+
+  @override
+  Future<UserProfile?> get() async => _profile();
+
+  @override
+  Future<void> save(UserProfile profile) async {
+    saves++;
+  }
+
+  @override
+  Stream<UserProfile?> watch() {
+    attempts++;
+    if (attempts == 1) {
+      return Stream<UserProfile?>.error(StateError('synthetic read failure'));
+    }
+    if (attempts == 2) throw StateError('synthetic synchronous read failure');
+    return Stream<UserProfile?>.value(_profile());
+  }
 }
