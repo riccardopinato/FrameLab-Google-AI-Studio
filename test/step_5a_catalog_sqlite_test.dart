@@ -123,6 +123,7 @@ ContentItemsCompanion _item(
   Difficulty difficulty = Difficulty.beginner,
   bool premium = false,
   EditorialStatus status = EditorialStatus.published,
+  int version = 1,
 }) => ContentItemsCompanion.insert(
   id: id,
   type: type.name,
@@ -131,7 +132,7 @@ ContentItemsCompanion _item(
   premium: premium,
   canonicalLocale: 'en',
   editorialStatus: status.name,
-  version: 1,
+  version: version,
   createdAtUtcMs: _now,
   updatedAtUtcMs: _now,
   publishedAtUtcMs: const Value(_now),
@@ -145,6 +146,7 @@ ContentTranslationsCompanion _translation(
   String summary = 'neutral summary',
   String body = 'neutral body',
   TranslationStatus status = TranslationStatus.published,
+  int sourceVersion = 1,
 }) => ContentTranslationsCompanion.insert(
   id: id,
   contentId: contentId,
@@ -154,7 +156,7 @@ ContentTranslationsCompanion _translation(
   body: body,
   translationStatus: status.name,
   translationMethod: TranslationMethod.human.name,
-  sourceVersion: 1,
+  sourceVersion: sourceVersion,
   createdAtUtcMs: _now,
   updatedAtUtcMs: _now,
 );
@@ -536,6 +538,164 @@ void main() {
         expect(exact.locale.value, 'pt-BR');
         expect(exact.summary, 'Resumo BR');
         await db.close();
+      },
+    );
+
+    test(
+      'ranks only complete current published translations before fallback and pagination',
+      () async {
+        final db = _db();
+        addTearDown(db.close);
+        final repo = DriftCatalogRepository(db);
+        const locale = LocaleCode('pt-BR');
+
+        for (final id in ['review', 'blank-title', 'blank-body', 'exact']) {
+          await _publicContent(
+            db,
+            id,
+            title: 'Searchable English $id',
+            body: 'English body $id',
+          );
+        }
+        await db.into(db.contentTranslations).insert(
+          _translation(
+            'review-pt',
+            'review',
+            'pt',
+            title: 'Searchable Portuguese base',
+            body: 'Portuguese body',
+          ),
+        );
+        await db.into(db.contentTranslations).insert(
+          _translation(
+            'review-pt-br',
+            'review',
+            'pt-BR',
+            title: 'HiddenDraftTerm',
+            status: TranslationStatus.needsReview,
+          ),
+        );
+        await db.into(db.contentTranslations).insert(
+          _translation(
+            'blank-title-pt-br',
+            'blank-title',
+            'pt-BR',
+            title: ' \u00a0\t',
+          ),
+        );
+        await db.into(db.contentTranslations).insert(
+          _translation(
+            'blank-body-pt-br',
+            'blank-body',
+            'pt-BR',
+            title: 'Preferred but incomplete',
+            body: '\u2003\uFEFF ',
+          ),
+        );
+        await db.into(db.contentTranslations).insert(
+          _translation(
+            'exact-pt-br',
+            'exact',
+            'pt-BR',
+            title: 'Searchable exact locale',
+            body: 'Exact body',
+          ),
+        );
+        await db.into(db.contentItems).insert(_item('stale', version: 2));
+        await _source(db, 'stale');
+        await db.into(db.contentTranslations).insert(
+          _translation(
+            'stale-en',
+            'stale',
+            'en',
+            title: 'Searchable current English',
+            body: 'Current body',
+            sourceVersion: 2,
+          ),
+        );
+        await db.into(db.contentTranslations).insert(
+          _translation(
+            'stale-pt-br',
+            'stale',
+            'pt-BR',
+            title: 'HiddenStaleTerm',
+          ),
+        );
+        await db.into(db.contentItems).insert(_item('unavailable'));
+        await _source(db, 'unavailable');
+        await db.into(db.contentTranslations).insert(
+          _translation(
+            'unavailable-pt-br',
+            'unavailable',
+            'pt-BR',
+            title: 'Searchable incomplete only',
+            body: '',
+          ),
+        );
+
+        final expectedLocales = {
+          'review': 'pt',
+          'blank-title': 'en',
+          'blank-body': 'en',
+          'stale': 'en',
+          'exact': 'pt-BR',
+        };
+        final unfiltered = await repo.getPage(locale: locale, limit: 10);
+        expect(unfiltered.items, hasLength(expectedLocales.length));
+        expect(
+          {
+            for (final item in unfiltered.items)
+              item.item.id: item.translation.locale.value,
+          },
+          expectedLocales,
+        );
+        final detailed = <String, String>{};
+        for (final item in unfiltered.items) {
+          expect(item.translation.isPublishable, isTrue);
+          final detail = await repo.getPublishedDetailById(
+            item.item.id,
+            locale: locale,
+          );
+          expect(detail, isNotNull);
+          expect(detail!.content.translation.id, item.translation.id);
+          expect(detail.content.translation.title, item.translation.title);
+          expect(detail.content.translation.body, item.translation.body);
+          detailed[item.item.id] = detail.content.translation.locale.value;
+        }
+        expect(detailed, expectedLocales);
+        expect(
+          await repo.getPublishedDetailById('unavailable', locale: locale),
+          isNull,
+        );
+
+        final pages = <CatalogPage>[
+          await repo.getPage(locale: locale, query: 'searchable', limit: 2),
+          await repo.getPage(
+            locale: locale,
+            query: 'searchable',
+            limit: 2,
+            offset: 2,
+          ),
+          await repo.getPage(
+            locale: locale,
+            query: 'searchable',
+            limit: 2,
+            offset: 4,
+          ),
+        ];
+        expect(pages.map((page) => page.items.length), [2, 2, 1]);
+        expect(pages.map((page) => page.hasMore), [true, true, false]);
+        final searchItems = pages.expand((page) => page.items).toList();
+        expect(searchItems.map((item) => item.item.id).toSet().length, 5);
+        expect(
+          {
+            for (final item in searchItems)
+              item.item.id: item.translation.locale.value,
+          },
+          expectedLocales,
+        );
+        expect(await _ids(repo, query: 'HiddenDraftTerm', locale: locale), isEmpty);
+        expect(await _ids(repo, query: 'HiddenStaleTerm', locale: locale), isEmpty);
       },
     );
 

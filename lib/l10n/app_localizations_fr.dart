@@ -65,6 +65,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Enregistrez du contenu du catalogue pour le retrouver ici.';
 
   @override
+  String get libraryContentUnavailableTitle =>
+      'Contenu enregistré indisponible';
+
+  @override
+  String get libraryContentUnavailableDescription =>
+      'Ce contenu n’est pas disponible dans le catalogue. Votre note et les détails de l’archive sont conservés.';
+
+  @override
   String get libraryErrorTitle => 'Archive indisponible';
 
   @override

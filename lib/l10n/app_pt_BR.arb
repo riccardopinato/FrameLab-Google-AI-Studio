@@ -17,6 +17,8 @@
   "libraryLoading": "Carregando conteúdo salvo",
   "libraryEmptyTitle": "Nenhum conteúdo salvo",
   "libraryEmptyDescription": "Salve conteúdo do catálogo para encontrá-lo aqui.",
+  "libraryContentUnavailableTitle": "Conteúdo salvo indisponível",
+  "libraryContentUnavailableDescription": "Este conteúdo não está disponível no catálogo. Sua nota e os dados do arquivo são mantidos.",
   "libraryErrorTitle": "Arquivo indisponível",
   "libraryErrorDescription": "Tente carregar novamente o conteúdo salvo.",
   "libraryCardSemantics": "Abrir conteúdo salvo: {title}",

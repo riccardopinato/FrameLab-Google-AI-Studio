@@ -11,7 +11,8 @@ class LibraryEntry {
   const LibraryEntry({required this.savedItem, required this.content});
 
   final SavedItem savedItem;
-  final LocalizedContent content;
+  // A saved item outlives the availability of its published catalog content.
+  final LocalizedContent? content;
 }
 
 class LibraryController extends ChangeNotifier {
@@ -53,12 +54,11 @@ class LibraryController extends ChangeNotifier {
           return false;
         }
         if (normalizedQuery.isEmpty) return true;
-        return entry.content.translation.title.toLowerCase().contains(
-              normalizedQuery,
-            ) ||
-            entry.content.translation.summary.toLowerCase().contains(
-              normalizedQuery,
-            ) ||
+        final translation = entry.content?.translation;
+        return (translation?.title.toLowerCase().contains(normalizedQuery) ??
+                false) ||
+            (translation?.summary.toLowerCase().contains(normalizedQuery) ??
+                false) ||
             (item.note?.toLowerCase().contains(normalizedQuery) ?? false);
       }),
     );
@@ -236,13 +236,11 @@ class LibraryController extends ChangeNotifier {
             savedItem.contentId,
             locale: _locale,
           );
-          return content == null
-              ? null
-              : LibraryEntry(savedItem: savedItem, content: content);
+          return LibraryEntry(savedItem: savedItem, content: content);
         }),
       );
       if (serial != _requestSerial) return;
-      _allEntries = List.unmodifiable(resolved.whereType<LibraryEntry>());
+      _allEntries = List.unmodifiable(resolved);
       _hasLoaded = true;
     } catch (error) {
       if (serial != _requestSerial) return;

@@ -17,6 +17,8 @@
   "libraryLoading": "Caricamento contenuti salvati",
   "libraryEmptyTitle": "Nessun contenuto salvato",
   "libraryEmptyDescription": "Salva un contenuto dal catalogo per ritrovarlo qui.",
+  "libraryContentUnavailableTitle": "Contenuto salvato non disponibile",
+  "libraryContentUnavailableDescription": "Questo contenuto non è disponibile nel catalogo. La nota e i dettagli dell’archivio vengono conservati.",
   "libraryErrorTitle": "Archivio non disponibile",
   "libraryErrorDescription": "Riprova a caricare i contenuti salvati.",
   "libraryCardSemantics": "Apri contenuto salvato: {title}",

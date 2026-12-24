@@ -17,6 +17,8 @@
   "libraryLoading": "A carregar conteúdo guardado",
   "libraryEmptyTitle": "Ainda não há conteúdo guardado",
   "libraryEmptyDescription": "Guarde conteúdo do catálogo para o encontrar aqui.",
+  "libraryContentUnavailableTitle": "Conteúdo guardado indisponível",
+  "libraryContentUnavailableDescription": "Este conteúdo não está disponível no catálogo. A sua nota e os dados do arquivo são mantidos.",
   "libraryErrorTitle": "Arquivo indisponível",
   "libraryErrorDescription": "Tente carregar novamente o conteúdo guardado.",
   "libraryCardSemantics": "Abrir conteúdo guardado: {title}",

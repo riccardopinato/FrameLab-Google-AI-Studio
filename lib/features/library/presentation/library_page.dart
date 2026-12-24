@@ -296,13 +296,49 @@ class _LibraryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final content = entry.content;
+    final title =
+        content?.translation.title ?? l10n.libraryContentUnavailableTitle;
+    final summary =
+        content?.translation.summary ?? l10n.libraryContentUnavailableDescription;
     final semanticsParts = <String>[
-      l10n.libraryCardSemantics(content.translation.title),
+      if (content != null)
+        l10n.libraryCardSemantics(title)
+      else ...[
+        title,
+        summary,
+      ],
       '${l10n.libraryStatusLabel}: ${_statusLabel(l10n, entry.savedItem.status)}',
       '${l10n.libraryNoteLabel}: ${entry.savedItem.note ?? l10n.libraryNoNote}',
       if (collectionName != null)
         '${l10n.libraryCollectionLabel}: $collectionName',
     ];
+    final contentBody = Semantics(
+      button: content != null,
+      label: semanticsParts.join('. '),
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: FrameLabSpacing.xSmall),
+          Text(
+            summary,
+            maxLines: content == null ? null : 2,
+            overflow: content == null ? null : TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: FrameLabSpacing.small),
+          Chip(label: Text(_statusLabel(l10n, entry.savedItem.status))),
+          if (content == null && collectionName != null) ...[
+            const SizedBox(height: FrameLabSpacing.xSmall),
+            Text('${l10n.libraryCollectionLabel}: $collectionName'),
+          ],
+          if (entry.savedItem.note case final note?) ...[
+            const SizedBox(height: FrameLabSpacing.xSmall),
+            Text(note, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ],
+        ],
+      ),
+    );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(FrameLabSpacing.medium),
@@ -310,44 +346,15 @@ class _LibraryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: InkWell(
-                onTap: () => context.goNamed(
-                  AppRoutes.exploreContentName,
-                  pathParameters: {'contentId': content.item.id},
-                ),
-                child: Semantics(
-                  button: true,
-                  label: semanticsParts.join('. '),
-                  excludeSemantics: true,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        content.translation.title,
-                        style: Theme.of(context).textTheme.titleMedium,
+              child: content == null
+                  ? contentBody
+                  : InkWell(
+                      onTap: () => context.goNamed(
+                        AppRoutes.exploreContentName,
+                        pathParameters: {'contentId': content.item.id},
                       ),
-                      const SizedBox(height: FrameLabSpacing.xSmall),
-                      Text(
-                        content.translation.summary,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: FrameLabSpacing.small),
-                      Chip(
-                        label: Text(_statusLabel(l10n, entry.savedItem.status)),
-                      ),
-                      if (entry.savedItem.note case final note?) ...[
-                        const SizedBox(height: FrameLabSpacing.xSmall),
-                        Text(
-                          note,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
+                      child: contentBody,
+                    ),
             ),
             const SizedBox(width: FrameLabSpacing.small),
             busy
@@ -359,7 +366,7 @@ class _LibraryCard extends StatelessWidget {
                     ),
                   )
                 : IconButton(
-                    tooltip: l10n.libraryEditItem(content.translation.title),
+                    tooltip: l10n.libraryEditItem(title),
                     onPressed: onEdit,
                     icon: const Icon(Icons.edit_outlined),
                   ),
@@ -376,6 +383,8 @@ Future<void> _showItemEditor(
   LibraryEntry entry,
 ) async {
   final l10n = AppLocalizations.of(context)!;
+  final title =
+      entry.content?.translation.title ?? l10n.libraryContentUnavailableTitle;
   var note = entry.savedItem.note;
   var status = entry.savedItem.status;
   var collectionId = entry.savedItem.collectionId;
@@ -384,7 +393,7 @@ Future<void> _showItemEditor(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) => AlertDialog(
-        title: Text(l10n.libraryEditItem(entry.content.translation.title)),
+        title: Text(l10n.libraryEditItem(title)),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,

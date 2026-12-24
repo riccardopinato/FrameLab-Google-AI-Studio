@@ -172,6 +172,76 @@ void main() {
     expect(library.lastNote, 'Personal reminder');
   });
 
+  testWidgets('unavailable content preserves editable archive details', (
+    tester,
+  ) async {
+    final library = _FakeLibraryRepository();
+    final catalog = _FakeCatalogRepository()..unavailableIds.add('missing');
+    final semantics = tester.ensureSemantics();
+    addTearDown(semantics.dispose);
+    addTearDown(library.dispose);
+
+    await _pumpLibrary(tester, library: library, catalog: catalog);
+    library.emit([
+      _saved(
+        'missing',
+        1,
+        note: 'Practice with reflections',
+        status: SavedItemStatus.completed,
+        collectionId: 'portraits',
+      ),
+    ]);
+    library.emitCollections([_collection('portraits', 'Portraits')]);
+    await _flush(tester);
+
+    expect(find.text('Saved content unavailable'), findsOneWidget);
+    expect(find.text('Practice with reflections'), findsOneWidget);
+    expect(find.text('Completed'), findsWidgets);
+    expect(find.text('Collection: Portraits'), findsOneWidget);
+    expect(find.text('Title missing'), findsNothing);
+    expect(
+      find.bySemanticsLabel(
+        RegExp(r'^Saved content unavailable\. .*Personal note: Practice'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.bySemanticsLabel(RegExp(r'^Open saved content: .*')),
+      findsNothing,
+    );
+
+    await tester.ensureVisible(find.text('Saved content unavailable'));
+    await tester.tapAt(tester.getCenter(find.text('Saved content unavailable')));
+    await tester.pumpAndSettle();
+    expect(find.text('detail:missing'), findsNothing);
+    expect(find.byKey(const ValueKey('library-list')), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Edit Saved content unavailable'));
+    await tester.pumpAndSettle();
+    expect(find.text('Practice with reflections'), findsWidgets);
+    await tester.enterText(find.byType(TextField).last, 'Updated reminder');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(library.detailUpdateCalls, 1);
+    expect(library.lastNote, 'Updated reminder');
+    expect(library.lastContentId, 'missing');
+    expect(library.lastStatus, SavedItemStatus.completed);
+    expect(library.lastCollectionId, 'portraits');
+
+    await tester.tap(find.byTooltip('Edit Saved content unavailable'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect(library.removedIds, isEmpty);
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(library.removedIds, ['missing']);
+  });
+
   testWidgets('keeps archive search and focus during a saved-items refresh', (
     tester,
   ) async {
@@ -352,6 +422,7 @@ LocalizedContent _content(String id, LocaleCode locale) => LocalizedContent(
 
 class _FakeCatalogRepository implements CatalogRepository {
   int failuresRemaining = 0;
+  final unavailableIds = <String>{};
   Completer<void>? pendingRead;
 
   @override
@@ -365,7 +436,7 @@ class _FakeCatalogRepository implements CatalogRepository {
       failuresRemaining -= 1;
       throw StateError('catalog failed');
     }
-    return _content(id, locale);
+    return unavailableIds.contains(id) ? null : _content(id, locale);
   }
 
   @override
@@ -403,6 +474,10 @@ class _FakeLibraryRepository implements LibraryRepository {
   );
   int detailUpdateCalls = 0;
   String? lastNote;
+  String? lastContentId;
+  SavedItemStatus? lastStatus;
+  String? lastCollectionId;
+  final removedIds = <String>[];
   Completer<void>? collectionWrite;
   int collectionWriteCalls = 0;
 
@@ -432,7 +507,9 @@ class _FakeLibraryRepository implements LibraryRepository {
       throw UnsupportedError('not used');
 
   @override
-  Future<void> remove(String contentId) async {}
+  Future<void> remove(String contentId) async {
+    removedIds.add(contentId);
+  }
 
   @override
   Future<void> assignCollection(String contentId, String? collectionId) async {}
@@ -464,6 +541,9 @@ class _FakeLibraryRepository implements LibraryRepository {
   }) async {
     detailUpdateCalls += 1;
     lastNote = note;
+    lastContentId = contentId;
+    lastStatus = status;
+    lastCollectionId = collectionId;
   }
 
   @override

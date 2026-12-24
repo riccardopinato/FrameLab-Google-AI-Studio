@@ -209,6 +209,18 @@ abstract class AppLocalizations {
   /// **'Save content from the catalog to find it here.'**
   String get libraryEmptyDescription;
 
+  /// No description provided for @libraryContentUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved content unavailable'**
+  String get libraryContentUnavailableTitle;
+
+  /// No description provided for @libraryContentUnavailableDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'This content is not available in the catalog. Your note and archive details are kept.'**
+  String get libraryContentUnavailableDescription;
+
   /// No description provided for @libraryErrorTitle.
   ///
   /// In en, this message translates to:

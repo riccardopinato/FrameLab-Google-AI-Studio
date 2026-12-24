@@ -77,6 +77,37 @@ void registerStep8bAppUiJourney() {
     await _tapVisible(tester, find.text('Save preferences'));
     await _pumpUntilFound(tester, find.text('Your photography, at your pace'));
 
+    // The Ideas destination must generate a real, local ranked selection.
+    // Filter to the bundled challenge and open its actual catalog detail.
+    await tester.tap(find.text('Ideas').last);
+    await _pumpUntilFound(tester, find.byKey(const ValueKey('ideas-list')));
+    final challengeChip = find.widgetWithText(FilterChip, 'Challenge');
+    await _tapVisible(tester, challengeChip);
+    await _pumpUntilFound(
+      tester,
+      find.byKey(const ValueKey(
+        'ideas-content-editorial-exposure-lock-repeatable-comparison',
+      )),
+    );
+    expect(find.text('Ideas are coming soon'), findsNothing);
+    final ideaCard = find.byKey(const ValueKey(
+      'ideas-content-editorial-exposure-lock-repeatable-comparison',
+    ));
+    await _tapVisible(tester, ideaCard);
+    await _pumpUntilFound(tester, find.text('Content detail'));
+    await _pumpUntilFound(
+      tester,
+      find.text('Lock exposure and compare changing compositions'),
+      detailDiagnostic: true,
+    );
+    await _pumpUntilFound(
+      tester,
+      find.text('Available offline'),
+      detailDiagnostic: true,
+    );
+    await _tapVisible(tester, find.byTooltip('Back to catalog'));
+    await _pumpUntilFound(tester, find.text('Explore catalog'));
+
     // Real shell navigation, catalog, detail route, and local save toggle.
     await tester.tap(find.text('Explore').last);
     await _pumpUntilFound(tester, find.text('Explore catalog'));

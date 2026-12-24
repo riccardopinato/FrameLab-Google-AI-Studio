@@ -66,6 +66,14 @@ class AppLocalizationsIt extends AppLocalizations {
       'Salva un contenuto dal catalogo per ritrovarlo qui.';
 
   @override
+  String get libraryContentUnavailableTitle =>
+      'Contenuto salvato non disponibile';
+
+  @override
+  String get libraryContentUnavailableDescription =>
+      'Questo contenuto non è disponibile nel catalogo. La nota e i dettagli dell’archivio vengono conservati.';
+
+  @override
   String get libraryErrorTitle => 'Archivio non disponibile';
 
   @override
