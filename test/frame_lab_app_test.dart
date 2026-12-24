@@ -50,6 +50,56 @@ void main() {
     },
   );
 
+  testWidgets('profile read failure never opens onboarding and retry recovers', (
+    tester,
+  ) async {
+    final repository = _RecoveringProfileRepository();
+    await tester.pumpWidget(FrameLabApp(profileRepository: repository));
+    await tester.pumpAndSettle();
+    expect(find.text('Set up your photography profile'), findsNothing);
+    expect(find.text('Your photography, at your pace'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Try again'), findsOneWidget);
+    expect(repository.saves, 0);
+
+    final retry = find.widgetWithText(FilledButton, 'Try again');
+    final staleCallback = tester.widget<FilledButton>(retry).onPressed!;
+    staleCallback();
+    staleCallback(); // Two taps before the old error view is rebuilt.
+    await tester.pumpAndSettle();
+    expect(repository.attempts, 2);
+    expect(retry, findsOneWidget);
+    expect(find.text('Set up your photography profile'), findsNothing);
+    expect(repository.saves, 0);
+
+    await tester.tap(retry);
+    await tester.pumpAndSettle();
+    expect(find.text('Your photography, at your pace'), findsOneWidget);
+    expect(find.text('Set up your photography profile'), findsNothing);
+    expect(repository.saves, 0);
+    expect(repository.attempts, 3);
+  });
+
+  testWidgets('profile stream error after loaded data never opens onboarding', (
+    tester,
+  ) async {
+    final repository = _ControlledProfileRepository();
+    addTearDown(repository.dispose);
+    await tester.pumpWidget(FrameLabApp(profileRepository: repository));
+    repository.emit(_profile());
+    await tester.pumpAndSettle();
+    expect(find.text('Your photography, at your pace'), findsOneWidget);
+
+    repository.emitError(StateError('synthetic read failure'));
+    await tester.pumpAndSettle();
+    expect(find.text('Set up your photography profile'), findsNothing);
+    expect(find.widgetWithText(FilledButton, 'Try again'), findsOneWidget);
+
+    repository.emit(_profile());
+    await tester.pumpAndSettle();
+    expect(find.text('Your photography, at your pace'), findsOneWidget);
+    expect(find.text('Set up your photography profile'), findsNothing);
+  });
+
   testWidgets('uses a saved manual locale and returns to the device locale', (
     tester,
   ) async {
@@ -340,6 +390,7 @@ class _ControlledProfileRepository implements ProfileRepository {
   final _controller = StreamController<UserProfile?>.broadcast();
 
   void emit(UserProfile? profile) => _controller.add(profile);
+  void emitError(Object error) => _controller.addError(error);
   Future<void> dispose() => _controller.close();
 
   @override
@@ -350,4 +401,27 @@ class _ControlledProfileRepository implements ProfileRepository {
 
   @override
   Stream<UserProfile?> watch() => _controller.stream;
+}
+
+class _RecoveringProfileRepository implements ProfileRepository {
+  int attempts = 0;
+  int saves = 0;
+
+  @override
+  Future<UserProfile?> get() async => _profile();
+
+  @override
+  Future<void> save(UserProfile profile) async {
+    saves++;
+  }
+
+  @override
+  Stream<UserProfile?> watch() {
+    attempts++;
+    if (attempts == 1) {
+      return Stream<UserProfile?>.error(StateError('synthetic read failure'));
+    }
+    if (attempts == 2) throw StateError('synthetic synchronous read failure');
+    return Stream<UserProfile?>.value(_profile());
+  }
 }
