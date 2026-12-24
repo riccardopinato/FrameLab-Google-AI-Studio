@@ -59,9 +59,9 @@ class _FrameLabAppState extends State<FrameLabApp> {
       _database = database;
       _repository = DriftProfileRepository(database);
       final driftCatalogRepository = DriftCatalogRepository(database);
-      _catalogRepository = _BootstrappedCatalogRepository(
+      _catalogRepository = BootstrappedCatalogRepository(
         driftCatalogRepository,
-        BundledCatalogBootstrap(database).install(),
+        BundledCatalogBootstrap(database).install,
       );
       _libraryRepository = DriftLibraryRepository(database);
     } else {
@@ -245,8 +245,12 @@ class _EmptyCatalogRepository implements CatalogRepository {
   }) => const Stream.empty();
 }
 
-class _BootstrappedCatalogRepository implements CatalogRepository {
-  _BootstrappedCatalogRepository(this._delegate, this._catalogReady);
+@visibleForTesting
+class BootstrappedCatalogRepository implements CatalogRepository {
+  BootstrappedCatalogRepository(
+    this._delegate,
+    Future<void> Function() installCatalog,
+  ) : _catalogReady = installCatalog();
 
   final CatalogRepository _delegate;
   final Future<void> _catalogReady;
