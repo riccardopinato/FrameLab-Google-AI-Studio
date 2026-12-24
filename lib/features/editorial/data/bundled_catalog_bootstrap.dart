@@ -19,7 +19,8 @@ class BundledCatalogBootstrap {
     BundledTextLoader? textLoader,
     BundledBytesLoader? bytesLoader,
     bool? useInstallCache,
-  }) : _textLoader = textLoader ?? rootBundle.loadString,
+  }) : _textLoader =
+           textLoader ?? ((key) => rootBundle.loadString(key, cache: false)),
        _bytesLoader = bytesLoader ?? _rootBundleBytes,
        _useInstallCache =
            useInstallCache ?? (textLoader == null && bytesLoader == null);

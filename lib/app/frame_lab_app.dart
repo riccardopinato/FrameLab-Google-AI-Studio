@@ -249,14 +249,37 @@ class _EmptyCatalogRepository implements CatalogRepository {
 class BootstrappedCatalogRepository implements CatalogRepository {
   BootstrappedCatalogRepository(
     this._delegate,
-    Future<void> Function() installCatalog,
-  ) : _catalogReady = installCatalog();
+    this._installCatalog,
+  ) {
+    _catalogReady = _startInstall();
+  }
 
   final CatalogRepository _delegate;
-  final Future<void> _catalogReady;
+  final Future<void> Function() _installCatalog;
+  Future<void>? _catalogReady;
+
+  Future<void> _startInstall() {
+    final ready = Future<void>.sync(_installCatalog);
+    // Startup can fail before there is a consumer (e.g. onboarding).
+    // Observe the error immediately without replacing the original future.
+    unawaited(ready.then<void>((_) {}, onError: (Object _, StackTrace _) {}));
+    return ready;
+  }
+
+  Future<void> _ensureCatalogReady() async {
+    final ready = _catalogReady ??= _startInstall();
+    try {
+      await ready;
+    } catch (_) {
+      // All callers on this attempt see its error. A later request retries;
+      // a stale failure must not invalidate a newer shared attempt.
+      if (identical(_catalogReady, ready)) _catalogReady = null;
+      rethrow;
+    }
+  }
 
   Future<T> _afterCatalogReady<T>(Future<T> Function() action) async {
-    await _catalogReady;
+    await _ensureCatalogReady();
     return action();
   }
 
@@ -305,7 +328,7 @@ class BootstrappedCatalogRepository implements CatalogRepository {
     required LocaleCode locale,
     CatalogFilter filter = const CatalogFilter(),
   }) async* {
-    await _catalogReady;
+    await _ensureCatalogReady();
     yield* _delegate.watchPublished(locale: locale, filter: filter);
   }
 }
