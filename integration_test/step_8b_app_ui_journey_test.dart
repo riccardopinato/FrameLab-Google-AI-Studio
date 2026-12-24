@@ -83,17 +83,34 @@ void registerStep8bAppUiJourney() {
     await _pumpUntilFound(tester, find.byKey(const ValueKey('ideas-list')));
     final challengeChip = find.widgetWithText(FilterChip, 'Challenge');
     await _tapVisible(tester, challengeChip);
-    await _pumpUntilFound(
-      tester,
-      find.byKey(const ValueKey(
-        'ideas-content-editorial-exposure-lock-repeatable-comparison',
-      )),
-    );
     expect(find.text('Ideas are coming soon'), findsNothing);
     final ideaCard = find.byKey(const ValueKey(
       'ideas-content-editorial-exposure-lock-repeatable-comparison',
     ));
-    await _tapVisible(tester, ideaCard);
+    final ideaTitle = find.descendant(
+      of: ideaCard,
+      matching: find.text('Lock exposure and compare changing compositions'),
+    );
+    final ideasScrollable = find.descendant(
+      of: find.byKey(const ValueKey('ideas-list')),
+      matching: find.byType(Scrollable),
+    ).first;
+    await tester.pump();
+    if (ideaTitle.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        ideaTitle,
+        120,
+        scrollable: ideasScrollable,
+        maxScrolls: 12,
+      );
+    }
+    await _pumpUntilFound(tester, ideaTitle);
+    // Tap the real card title, not a possibly clipped card center. Check
+    // pointer hitability so an off-screen target fails before navigation.
+    await Scrollable.ensureVisible(tester.element(ideaTitle), alignment: 0.5);
+    await tester.pump();
+    expect(ideaTitle.hitTestable(), findsOneWidget);
+    await tester.tap(ideaTitle.hitTestable());
     await _pumpUntilFound(tester, find.text('Content detail'));
     await _pumpUntilFound(
       tester,

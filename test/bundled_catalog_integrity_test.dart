@@ -98,7 +98,9 @@ void main() {
     await putPersonalData();
     final savedBefore = await db.select(db.savedItems).getSingle();
     final collectionBefore = await db.select(db.collections).getSingle();
-    final profileBefore = await db.select(db.userProfiles).getSingle();
+    final profileBefore = (await db.customSelect(
+      'SELECT * FROM user_profiles',
+    ).getSingle()).data;
 
     // Replace an unrelated unsaved content ID with a foreign one so the old
     // COUNT-based cache would still accept this incomplete restore.
@@ -174,7 +176,11 @@ void main() {
     expect(await db.select(db.contentSources).getSingle(), sourceBefore);
     expect(await db.select(db.savedItems).getSingle(), savedBefore);
     expect(await db.select(db.collections).getSingle(), collectionBefore);
-    expect(await db.select(db.userProfiles).getSingle(), profileBefore);
+    // Compare every persisted column by value, including serialized lists.
+    final profileAfter = (await db.customSelect(
+      'SELECT * FROM user_profiles',
+    ).getSingle()).data;
+    expect(profileAfter, equals(profileBefore));
 
     // Check that the FTS row contains actual searchable text, not just its ID.
     final english = (await translation(_searchContent, 'en'))!;

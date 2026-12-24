@@ -178,7 +178,6 @@ void main() {
     final library = _FakeLibraryRepository();
     final catalog = _FakeCatalogRepository()..unavailableIds.add('missing');
     final semantics = tester.ensureSemantics();
-    addTearDown(semantics.dispose);
     addTearDown(library.dispose);
 
     await _pumpLibrary(tester, library: library, catalog: catalog);
@@ -240,6 +239,7 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(library.removedIds, ['missing']);
+    semantics.dispose();
   });
 
   testWidgets('keeps archive search and focus during a saved-items refresh', (

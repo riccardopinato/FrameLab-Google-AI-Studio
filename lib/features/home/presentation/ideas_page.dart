@@ -24,6 +24,7 @@ class IdeasPage extends StatefulWidget {
 
 class _IdeasPageState extends State<IdeasPage> {
   static const _batchSize = 4;
+  final _scrollController = ScrollController();
   ProfileRepository? _profileRepository;
   CatalogRepository? _catalogRepository;
   LocaleCode? _locale;
@@ -71,6 +72,21 @@ class _IdeasPageState extends State<IdeasPage> {
   }
 
   @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  // Changing the result set must not retain an offset into the old set.
+  void _selectType(ContentType? type) {
+    if (_scrollController.hasClients) _scrollController.jumpTo(0);
+    setState(() {
+      _type = type;
+      _visible = _batchSize;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return SafeArea(
@@ -111,6 +127,7 @@ class _IdeasPageState extends State<IdeasPage> {
             return LayoutBuilder(
               builder: (context, constraints) => ListView(
                 key: const ValueKey('ideas-list'),
+                controller: _scrollController,
                 padding: EdgeInsets.all(
                   constraints.maxWidth > 700 ? 32.0 : FrameLabSpacing.medium,
                 ),
@@ -151,10 +168,7 @@ class _IdeasPageState extends State<IdeasPage> {
                     ),
                     Text(l10n.catalogNoFilterResultsDescription),
                     TextButton(
-                      onPressed: () => setState(() {
-                        _type = null;
-                        _visible = _batchSize;
-                      }),
+                      onPressed: () => _selectType(null),
                       child: Text(l10n.catalogClearFilters),
                     ),
                   ] else ...[
@@ -195,10 +209,7 @@ class _IdeasPageState extends State<IdeasPage> {
   Widget _typeChip(ContentType type, String label) => FilterChip(
     label: Text(label),
     selected: _type == type,
-    onSelected: (selected) => setState(() {
-      _type = selected ? type : null;
-      _visible = _batchSize;
-    }),
+    onSelected: (selected) => _selectType(selected ? type : null),
   );
 
   Widget _message(String title, String description, {required bool retry}) =>
