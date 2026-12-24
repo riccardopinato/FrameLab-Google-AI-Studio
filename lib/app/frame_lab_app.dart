@@ -59,9 +59,9 @@ class _FrameLabAppState extends State<FrameLabApp> {
       _database = database;
       _repository = DriftProfileRepository(database);
       final driftCatalogRepository = DriftCatalogRepository(database);
-      _catalogRepository = _BootstrappedCatalogRepository(
+      _catalogRepository = BootstrappedCatalogRepository(
         driftCatalogRepository,
-        BundledCatalogBootstrap(database).install(),
+        BundledCatalogBootstrap(database).install,
       );
       _libraryRepository = DriftLibraryRepository(database);
     } else {
@@ -245,14 +245,41 @@ class _EmptyCatalogRepository implements CatalogRepository {
   }) => const Stream.empty();
 }
 
-class _BootstrappedCatalogRepository implements CatalogRepository {
-  _BootstrappedCatalogRepository(this._delegate, this._catalogReady);
+@visibleForTesting
+class BootstrappedCatalogRepository implements CatalogRepository {
+  BootstrappedCatalogRepository(
+    this._delegate,
+    this._installCatalog,
+  ) {
+    _catalogReady = _startInstall();
+  }
 
   final CatalogRepository _delegate;
-  final Future<void> _catalogReady;
+  final Future<void> Function() _installCatalog;
+  Future<void>? _catalogReady;
+
+  Future<void> _startInstall() {
+    final ready = Future<void>.sync(_installCatalog);
+    // Startup can fail before there is a consumer (e.g. onboarding).
+    // Observe the error immediately without replacing the original future.
+    unawaited(ready.then<void>((_) {}, onError: (Object _, StackTrace _) {}));
+    return ready;
+  }
+
+  Future<void> _ensureCatalogReady() async {
+    final ready = _catalogReady ??= _startInstall();
+    try {
+      await ready;
+    } catch (_) {
+      // All callers on this attempt see its error. A later request retries;
+      // a stale failure must not invalidate a newer shared attempt.
+      if (identical(_catalogReady, ready)) _catalogReady = null;
+      rethrow;
+    }
+  }
 
   Future<T> _afterCatalogReady<T>(Future<T> Function() action) async {
-    await _catalogReady;
+    await _ensureCatalogReady();
     return action();
   }
 
@@ -301,7 +328,7 @@ class _BootstrappedCatalogRepository implements CatalogRepository {
     required LocaleCode locale,
     CatalogFilter filter = const CatalogFilter(),
   }) async* {
-    await _catalogReady;
+    await _ensureCatalogReady();
     yield* _delegate.watchPublished(locale: locale, filter: filter);
   }
 }
