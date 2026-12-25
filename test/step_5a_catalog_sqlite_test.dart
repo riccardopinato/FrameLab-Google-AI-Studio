@@ -879,6 +879,33 @@ void main() {
       },
     );
 
+    test('excludes whitespace-only source licenses from list, search and detail', () async {
+      final db = _db();
+      addTearDown(db.close);
+      final repo = DriftCatalogRepository(db);
+      const locale = LocaleCode('en');
+      const blank = '\t\u2003\uFEFF\u00A0';
+      expect(blank.trim(), isEmpty);
+      await _publicContent(db, 'blank', title: 'Matching alpha', license: blank);
+      await _publicContent(db, 'mixed', title: 'Matching bravo');
+      await _source(db, 'mixed', sourceId: 'mixed-blank-source', license: blank);
+      await _source(db, 'mixed', sourceId: 'mixed-restricted-source', rights: RightsStatus.restricted);
+      await _publicContent(db, 'valid', title: 'Matching charlie');
+      expect(await _ids(repo), ['mixed', 'valid']);
+      expect((await _ids(repo, query: 'Matching')).toSet(), {'mixed', 'valid'});
+      final page = await repo.getPage(locale: locale, limit: 1);
+      expect(page.items.single.item.id, 'mixed');
+      expect(page.hasMore, isTrue);
+      expect(await repo.getPublishedById('blank', locale: locale), isNull);
+      expect(await repo.getPublishedDetailById('blank', locale: locale), isNull);
+      final mixed = await repo.getPublishedDetailById('mixed', locale: locale);
+      expect(mixed, isNotNull);
+      expect(mixed!.sources.map((s) => s.id), ['source-mixed']);
+      await (db.update(db.contentSources)..where((s) => s.id.equals('source-mixed'))).write(const ContentSourcesCompanion(licenseType: Value(blank)));
+      expect(await _ids(repo), ['valid']);
+      expect(await repo.getPublishedDetailById('mixed', locale: locale), isNull);
+    });
+
     test('keeps FTS synchronized after translation and tag changes', () async {
       final db = _db();
       final repo = DriftCatalogRepository(db);
