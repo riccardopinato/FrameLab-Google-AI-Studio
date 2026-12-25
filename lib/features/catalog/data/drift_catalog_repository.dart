@@ -11,14 +11,10 @@ class DriftCatalogRepository implements CatalogRepository {
   // Match ContentTranslation.isPublishable: SQLite trim() alone removes only
   // ASCII spaces, whereas Dart trim() also removes the Unicode White_Space
   // characters and BOM. Keep pagination/ranking in SQLite, before LIMIT.
-  static const _translationWhitespace =
-      'char(9,10,11,12,13,32,133,160,5760,8192,8193,8194,8195,8196,8197,'
-      '8198,8199,8200,8201,8202,8232,8233,8239,8287,12288,65279)';
-
   static String _publishableTranslationSql(String alias) =>
       "$alias.translation_status = 'published' "
-      "AND trim($alias.title, $_translationWhitespace) <> '' "
-      "AND trim($alias.body, $_translationWhitespace) <> ''";
+      "AND trim($alias.title, ${db.catalogTranslationWhitespaceSql}) <> '' "
+      "AND trim($alias.body, ${db.catalogTranslationWhitespaceSql}) <> ''";
 
   @override
   Stream<List<LocalizedContent>> watchPublished({
