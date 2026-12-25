@@ -17,6 +17,8 @@
   "libraryLoading": "Loading saved content",
   "libraryEmptyTitle": "No saved content yet",
   "libraryEmptyDescription": "Save content from the catalog to find it here.",
+  "libraryContentUnavailableTitle": "Saved content unavailable",
+  "libraryContentUnavailableDescription": "This content is not available in the catalog. Your note and archive details are kept.",
   "libraryErrorTitle": "Library unavailable",
   "libraryErrorDescription": "Try loading your saved content again.",
   "libraryCardSemantics": "Open saved content: {title}",

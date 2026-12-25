@@ -8,6 +8,18 @@ class DriftCatalogRepository implements CatalogRepository {
   DriftCatalogRepository(this._database);
   final db.AppDatabase _database;
 
+  // Match ContentTranslation.isPublishable: SQLite trim() alone removes only
+  // ASCII spaces, whereas Dart trim() also removes the Unicode White_Space
+  // characters and BOM. Keep pagination/ranking in SQLite, before LIMIT.
+  static const _translationWhitespace =
+      'char(9,10,11,12,13,32,133,160,5760,8192,8193,8194,8195,8196,8197,'
+      '8198,8199,8200,8201,8202,8232,8233,8239,8287,12288,65279)';
+
+  static String _publishableTranslationSql(String alias) =>
+      "$alias.translation_status = 'published' "
+      "AND trim($alias.title, $_translationWhitespace) <> '' "
+      "AND trim($alias.body, $_translationWhitespace) <> ''";
+
   @override
   Stream<List<LocalizedContent>> watchPublished({
     required LocaleCode locale,
@@ -47,8 +59,6 @@ class DriftCatalogRepository implements CatalogRepository {
     final placeholders = List.filled(candidates.length, '?').join(',');
     final where = <String>[
       "c.editorial_status = 'published'",
-      "t.translation_status = 'published'",
-      "t.title <> '' AND t.body <> ''",
       'EXISTS (SELECT 1 FROM content_item_sources cis JOIN content_sources s ON s.id=cis.source_id WHERE cis.content_id=c.id AND s.rights_status=\'publishable\' AND trim(s.license_type) <> \'\')',
     ];
     if (filter.type != null) {
@@ -82,7 +92,7 @@ class DriftCatalogRepository implements CatalogRepository {
       ..add(Variable.withInt(limit + 1))
       ..add(Variable.withInt(offset));
     final sql =
-        '''WITH resolved AS (SELECT ct.*, row_number() OVER (PARTITION BY ct.content_id ORDER BY CASE ct.locale ${List.generate(candidates.length, (i) => 'WHEN ? THEN $i').join(' ')} ELSE 99 END) rank FROM content_translations ct JOIN content_items ci ON ci.id=ct.content_id AND ct.source_version=ci.version WHERE ct.locale IN ($placeholders)) SELECT c.id FROM content_items c JOIN resolved t ON t.content_id=c.id AND t.rank=1 ${hasQuery ? 'JOIN content_search ON content_search.content_id=c.id' : ''} WHERE ${where.join(' AND ')} ORDER BY ${hasQuery ? 'bm25(content_search), ' : ''}lower(t.title), c.id LIMIT ? OFFSET ?''';
+        '''WITH resolved AS (SELECT ct.*, row_number() OVER (PARTITION BY ct.content_id ORDER BY CASE ct.locale ${List.generate(candidates.length, (i) => 'WHEN ? THEN $i').join(' ')} ELSE 99 END) rank FROM content_translations ct JOIN content_items ci ON ci.id=ct.content_id AND ct.source_version=ci.version WHERE ct.locale IN ($placeholders) AND ${_publishableTranslationSql('ct')}) SELECT c.id FROM content_items c JOIN resolved t ON t.content_id=c.id AND t.rank=1 ${hasQuery ? 'JOIN content_search ON content_search.content_id=c.id' : ''} WHERE ${where.join(' AND ')} ORDER BY ${hasQuery ? 'bm25(content_search), ' : ''}lower(t.title), c.id LIMIT ? OFFSET ?''';
     // Candidate values appear in the CASE before the IN predicate.
     final rows = await _database
         .customSelect(
@@ -134,8 +144,11 @@ class DriftCatalogRepository implements CatalogRepository {
       for (final candidate in LocaleCode.fallbackChain(locale)) {
         final row = translationsByContent[id]?[candidate.value];
         if (row != null && row.sourceVersion == byItem[id]?.version) {
-          resolved[id] = contentTranslationFromRow(row);
-          break;
+          final translation = contentTranslationFromRow(row);
+          if (translation.isPublishable) {
+            resolved[id] = translation;
+            break;
+          }
         }
       }
     }
@@ -246,9 +259,8 @@ class DriftCatalogRepository implements CatalogRepository {
           JOIN content_translations t ON t.content_id = c.id
           WHERE c.id = ?
             AND c.editorial_status = 'published'
-            AND t.translation_status = 'published'
             AND t.source_version = c.version
-            AND t.title <> '' AND t.body <> ''
+            AND ${_publishableTranslationSql('t')}
             AND t.locale IN (${List.filled(LocaleCode.fallbackChain(locale).length, '?').join(',')})
             AND EXISTS (
               SELECT 1 FROM content_item_sources cis

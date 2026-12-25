@@ -65,6 +65,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'Speichere Inhalte aus dem Katalog, um sie hier zu finden.';
 
   @override
+  String get libraryContentUnavailableTitle =>
+      'Gespeicherter Inhalt nicht verfügbar';
+
+  @override
+  String get libraryContentUnavailableDescription =>
+      'Dieser Inhalt ist im Katalog nicht verfügbar. Deine Notiz und die Archivdetails bleiben erhalten.';
+
+  @override
   String get libraryErrorTitle => 'Archiv nicht verfügbar';
 
   @override

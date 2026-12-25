@@ -77,6 +77,54 @@ void registerStep8bAppUiJourney() {
     await _tapVisible(tester, find.text('Save preferences'));
     await _pumpUntilFound(tester, find.text('Your photography, at your pace'));
 
+    // The Ideas destination must generate a real, local ranked selection.
+    // Filter to the bundled challenge and open its actual catalog detail.
+    await tester.tap(find.text('Ideas').last);
+    await _pumpUntilFound(tester, find.byKey(const ValueKey('ideas-list')));
+    final challengeChip = find.widgetWithText(FilterChip, 'Challenge');
+    await _tapVisible(tester, challengeChip);
+    expect(find.text('Ideas are coming soon'), findsNothing);
+    final ideaCard = find.byKey(const ValueKey(
+      'ideas-content-editorial-exposure-lock-repeatable-comparison',
+    ));
+    final ideaTitle = find.descendant(
+      of: ideaCard,
+      matching: find.text('Lock exposure and compare changing compositions'),
+    );
+    final ideasScrollable = find.descendant(
+      of: find.byKey(const ValueKey('ideas-list')),
+      matching: find.byType(Scrollable),
+    ).first;
+    await tester.pump();
+    if (ideaTitle.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        ideaTitle,
+        120,
+        scrollable: ideasScrollable,
+        maxScrolls: 12,
+      );
+    }
+    await _pumpUntilFound(tester, ideaTitle);
+    // Tap the real card title, not a possibly clipped card center. Check
+    // pointer hitability so an off-screen target fails before navigation.
+    await Scrollable.ensureVisible(tester.element(ideaTitle), alignment: 0.5);
+    await tester.pump();
+    expect(ideaTitle.hitTestable(), findsOneWidget);
+    await tester.tap(ideaTitle.hitTestable());
+    await _pumpUntilFound(tester, find.text('Content detail'));
+    await _pumpUntilFound(
+      tester,
+      find.text('Lock exposure and compare changing compositions'),
+      detailDiagnostic: true,
+    );
+    await _pumpUntilFound(
+      tester,
+      find.text('Available offline'),
+      detailDiagnostic: true,
+    );
+    await _tapVisible(tester, find.byTooltip('Back to catalog'));
+    await _pumpUntilFound(tester, find.text('Explore catalog'));
+
     // Real shell navigation, catalog, detail route, and local save toggle.
     await tester.tap(find.text('Explore').last);
     await _pumpUntilFound(tester, find.text('Explore catalog'));

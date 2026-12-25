@@ -198,7 +198,10 @@ void main() {
 
     await tester.tap(find.text('Ideas'));
     await tester.pumpAndSettle();
-    expect(find.text('Ideas are coming soon'), findsOneWidget);
+    expect(find.byKey(const ValueKey('ideas-list')), findsOneWidget);
+    expect(find.text('Ideas to improve'), findsOneWidget);
+    expect(find.text('No catalog items yet'), findsOneWidget);
+    expect(find.text('Ideas are coming soon'), findsNothing);
 
     await tester.tap(find.text('Library'));
     await tester.pumpAndSettle();
