@@ -76,10 +76,12 @@ class _LibraryPageState extends State<LibraryPage> {
     return SafeArea(
       top: false,
       child:
-          controller == null || (controller.isLoading && !controller.hasLoaded)
+          controller == null
           ? _CenteredStatus(label: l10n.libraryLoading)
           : controller.error != null
           ? _LibraryError(onRetry: controller.retry)
+          : controller.isLoading && !controller.hasLoaded
+          ? _CenteredStatus(label: l10n.libraryLoading)
           : CustomScrollView(
               key: const ValueKey('library-list'),
               slivers: [

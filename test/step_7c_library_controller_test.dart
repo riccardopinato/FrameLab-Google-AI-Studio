@@ -197,6 +197,61 @@ void main() {
     },
   );
 
+  test('saved stream failure cannot recover from the cached empty archive', () async {
+    final library = _LibraryFake();
+    final controller = LibraryController(
+      library,
+      _CatalogFake(),
+      const LocaleCode('en'),
+    )..start();
+    addTearDown(() async {
+      controller.dispose();
+      await library.dispose();
+    });
+    final error = StateError('saved stream failed');
+    library.saved.addError(error);
+    await _flush();
+    expect(controller.error, same(error));
+    expect(controller.hasLoaded, isFalse);
+    await controller.retry();
+    expect(controller.error, same(error));
+    expect(controller.hasLoaded, isFalse);
+    expect(library.savedWatchCalls, 2);
+    library.emitSaved([_saved('light', note: 'restored')]);
+    await _flush();
+    expect(controller.error, isNull);
+    expect(controller.entries.single.savedItem.note, 'restored');
+  });
+
+  test('collection stream error survives unrelated saved row refresh', () async {
+    final library = _LibraryFake();
+    final controller = LibraryController(
+      library,
+      _CatalogFake(),
+      const LocaleCode('en'),
+    )..start();
+    addTearDown(() async {
+      controller.dispose();
+      await library.dispose();
+    });
+    library.emitSaved([_saved('light')]);
+    await _flush();
+    final error = StateError('collection stream failed');
+    library.collections.addError(error);
+    library.emitSaved([_saved('light', note: 'new')]);
+    await _flush();
+    expect(controller.error, same(error));
+    await controller.retry();
+    expect(library.collectionWatchCalls, 2);
+    expect(library.savedWatchCalls, 1);
+    expect(controller.error, same(error));
+    library.emitCollections([_collection('portrait')]);
+    await _flush();
+    expect(controller.error, isNull);
+    expect(controller.collections.single.collection.id, 'portrait');
+    expect(controller.entries.single.savedItem.note, 'new');
+  });
+
   test(
     'blocks concurrent collection mutations until Drift write completes',
     () async {
@@ -337,6 +392,8 @@ class _LibraryFake implements LibraryRepository {
   int collectionWriteCalls = 0;
   Completer<void>? itemWrite;
   int itemWriteCalls = 0;
+  int savedWatchCalls = 0;
+  int collectionWatchCalls = 0;
 
   void emitSaved(List<SavedItem> value) => saved.add(value);
   void emitCollections(List<CollectionWithCount> value) =>
@@ -353,9 +410,15 @@ class _LibraryFake implements LibraryRepository {
   }
 
   @override
-  Stream<List<SavedItem>> watchSavedItems() => saved.stream;
+  Stream<List<SavedItem>> watchSavedItems() {
+    savedWatchCalls++;
+    return saved.stream;
+  }
   @override
-  Stream<List<CollectionWithCount>> watchCollections() => collections.stream;
+  Stream<List<CollectionWithCount>> watchCollections() {
+    collectionWatchCalls++;
+    return collections.stream;
+  }
   @override
   Future<void> updateDetails(
     String contentId, {

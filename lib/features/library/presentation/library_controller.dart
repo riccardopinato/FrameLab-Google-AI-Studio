@@ -35,11 +35,14 @@ class LibraryController extends ChangeNotifier {
   SavedItemStatus? _statusFilter;
   String? _collectionFilter;
   Object? _error;
+  Object? _savedStreamError;
+  Object? _collectionStreamError;
   Object? _mutationError;
   bool _isLoading = true;
   bool _hasLoaded = false;
   bool _disposed = false;
   bool _collectionBusy = false;
+  bool _retryingStreams = false;
   int _requestSerial = 0;
   final Set<String> _busyContentIds = {};
 
@@ -68,7 +71,7 @@ class LibraryController extends ChangeNotifier {
   String get query => _query;
   SavedItemStatus? get statusFilter => _statusFilter;
   String? get collectionFilter => _collectionFilter;
-  Object? get error => _error;
+  Object? get error => _savedStreamError ?? _collectionStreamError ?? _error;
   Object? get mutationError => _mutationError;
   bool get isLoading => _isLoading;
   bool get hasLoaded => _hasLoaded;
@@ -81,14 +84,32 @@ class LibraryController extends ChangeNotifier {
   bool isBusy(String contentId) => _busyContentIds.contains(contentId);
 
   void start() {
+    if (_disposed) return;
+    _subscribeSaved();
+    _subscribeCollections();
+  }
+
+  void _subscribeSaved() {
     if (_savedSubscription != null) return;
     _savedSubscription = _libraryRepository.watchSavedItems().listen((items) {
+      _savedStreamError = null;
       _savedItems = List.unmodifiable(items);
       unawaited(_resolve(items));
-    }, onError: _onStreamError);
+    }, onError: (Object error, StackTrace stackTrace) {
+      _savedStreamError = error;
+      // A stale catalog lookup cannot recover a failed archive stream.
+      ++_requestSerial;
+      _isLoading = false;
+      _notify();
+    });
+  }
+
+  void _subscribeCollections() {
+    if (_collectionSubscription != null) return;
     _collectionSubscription = _libraryRepository.watchCollections().listen((
       collections,
     ) {
+      _collectionStreamError = null;
       _collections = List.unmodifiable(collections);
       if (_collectionFilter != null &&
           !_collections.any(
@@ -97,13 +118,10 @@ class LibraryController extends ChangeNotifier {
         _collectionFilter = null;
       }
       _notify();
-    }, onError: _onStreamError);
-  }
-
-  void _onStreamError(Object error, StackTrace stackTrace) {
-    _error = error;
-    _isLoading = false;
-    _notify();
+    }, onError: (Object error, StackTrace stackTrace) {
+      _collectionStreamError = error;
+      _notify();
+    });
   }
 
   void setLocale(LocaleCode locale) {
@@ -143,7 +161,31 @@ class LibraryController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> retry() => _resolve(_savedItems);
+  Future<void> retry() async {
+    if (_disposed || _retryingStreams) return;
+    // Keep stream failures visible until a fresh emission confirms recovery.
+    // Re-resolving cached saved rows cannot prove recovery of either stream.
+    final retrySaved = _savedStreamError != null;
+    final retryCollections = _collectionStreamError != null;
+    _retryingStreams = retrySaved || retryCollections;
+    try {
+      if (retrySaved) {
+        final subscription = _savedSubscription;
+        _savedSubscription = null;
+        await subscription?.cancel();
+        if (!_disposed) _subscribeSaved();
+      }
+      if (retryCollections) {
+        final subscription = _collectionSubscription;
+        _collectionSubscription = null;
+        await subscription?.cancel();
+        if (!_disposed) _subscribeCollections();
+      }
+      if (!retrySaved && !retryCollections) await _resolve(_savedItems);
+    } finally {
+      _retryingStreams = false;
+    }
+  }
 
   Future<bool> updateNote(String contentId, String? note) =>
       _mutate(contentId, () => _libraryRepository.updateNote(contentId, note));
