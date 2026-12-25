@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -696,8 +698,140 @@ void main() {
         );
         expect(await _ids(repo, query: 'HiddenDraftTerm', locale: locale), isEmpty);
         expect(await _ids(repo, query: 'HiddenStaleTerm', locale: locale), isEmpty);
+        // An incomplete preferred translation cannot provide search terms for
+        // a result whose visible language falls back to English.
+        expect(await _ids(repo, query: 'incomplete', locale: locale), isEmpty);
+        // Test a unique body term from a translation with a blank title.
+        await (db.update(db.contentTranslations)..where(
+          (t) => t.id.equals('blank-title-pt-br'),
+        )).write(const ContentTranslationsCompanion(
+          body: Value('GhostBodyOnlyTerm'),
+        ));
+        expect(await _ids(repo, query: 'GhostBodyOnlyTerm', locale: locale), isEmpty);
+        await (db.update(db.contentTranslations)..where(
+          (t) => t.id.equals('blank-body-pt-br'),
+        )).write(const ContentTranslationsCompanion(
+          body: Value('Complete Portuguese body'),
+        ));
+        expect(await _ids(repo, query: 'incomplete', locale: locale), ['blank-body']);
+        // Restore the incomplete state and force both tag-trigger variants
+        // (item tag/link and tag-label update) to rebuild its FTS row.
+        await (db.update(db.contentTranslations)..where(
+          (t) => t.id.equals('blank-body-pt-br'),
+        )).write(const ContentTranslationsCompanion(
+          body: Value('\u2003\uFEFF '),
+        ));
+        await _tag(db, 'blank-body', 'intersection', en: 'TagVisibleTerm');
+        await (db.update(db.tagTranslations)..where(
+          (t) => t.tagId.equals('tag-intersection'),
+        )).write(const TagTranslationsCompanion(label: Value('TagChangedTerm')));
+        expect(await _ids(repo, query: 'incomplete', locale: locale), isEmpty);
+        expect(await _ids(repo, query: 'TagChangedTerm', locale: locale), ['blank-body']);
+
       },
     );
+
+
+    test('reopens legacy v5 FTS definitions once without touching saved data', () async {
+      final work = await Directory.systemTemp.createTemp('framelab-fts-v5-');
+      addTearDown(() async { await work.delete(recursive: true); });
+      final file = File('${work.path}/catalog.sqlite');
+      final old = AppDatabase(NativeDatabase(file));
+      try {
+        await _publicContent(old, 'fallback', title: 'Visible English title');
+        await old.into(old.contentTranslations).insert(
+          _translation(
+            'fallback-pt-br', 'fallback', 'pt-BR',
+            title: 'LegacyGhostTerm', body: '\uFEFF\u2003',
+          ),
+        );
+        await old.into(old.savedItems).insert(SavedItemsCompanion.insert(
+          id: 'preserved-save', contentId: 'fallback',
+          note: const Value('synthetic personal note'), status: 'tried',
+          savedAtUtcMs: 1, updatedAtUtcMs: 2,
+        ));
+        // Install the previous v5 trigger body on a real persisted database:
+        // it included published/current translations even when incomplete.
+        await old.customStatement('DROP TRIGGER content_search_translations_au');
+        await old.customStatement("""
+          CREATE TRIGGER content_search_translations_au AFTER UPDATE ON content_translations BEGIN
+          DELETE FROM content_search WHERE content_id = NEW.content_id;
+          INSERT INTO content_search
+          SELECT c.id, group_concat(t.title, ' '), group_concat(t.summary, ' '),
+          group_concat(t.body, ' '),
+          coalesce((SELECT group_concat(tt.label, ' ') FROM content_item_tags x
+          JOIN tag_translations tt ON tt.tag_id = x.tag_id WHERE x.content_id = c.id), ''),
+          coalesce((SELECT group_concat(g.code, ' ') FROM content_item_tags x
+          JOIN tags g ON g.id = x.tag_id WHERE x.content_id = c.id), '')
+          FROM content_items c LEFT JOIN content_translations t
+          ON t.content_id = c.id AND t.translation_status = 'published'
+          AND t.source_version = c.version
+          WHERE c.id = NEW.content_id GROUP BY c.id; END
+          """);
+        await old.customStatement(
+          "UPDATE content_translations SET title = 'LegacyGhostTerm' WHERE id = 'fallback-pt-br'",
+        );
+        final legacy = DriftCatalogRepository(old);
+        expect(await _ids(legacy, query: 'LegacyGhostTerm', locale: const LocaleCode('pt-BR')), ['fallback']);
+      } finally {
+        await old.close();
+      }
+
+      final repaired = AppDatabase(NativeDatabase(file));
+      late int schemaCookie;
+      try {
+        final catalog = DriftCatalogRepository(repaired);
+        expect(repaired.schemaVersion, 5);
+        expect(await _ids(catalog, query: 'LegacyGhostTerm', locale: const LocaleCode('pt-BR')), isEmpty);
+        expect(await _ids(catalog, query: 'Visible', locale: const LocaleCode('pt-BR')), ['fallback']);
+        expect((await repaired.select(repaired.contentTranslations).get()).length, 2);
+        expect((await repaired.select(repaired.contentSources).getSingle()).rightsStatus, 'publishable');
+        expect((await repaired.select(repaired.savedItems).getSingle()).note, 'synthetic personal note');
+        schemaCookie = (await repaired.customSelect('PRAGMA schema_version').getSingle()).read<int>('schema_version');
+      } finally {
+        await repaired.close();
+      }
+
+      final current = AppDatabase(NativeDatabase(file));
+      try {
+        expect((await current.customSelect('PRAGMA schema_version').getSingle()).read<int>('schema_version'), schemaCookie,
+          reason: 'Correct definitions must not be dropped/recreated on every open');
+        final catalog = DriftCatalogRepository(current);
+        expect(await _ids(catalog, query: 'LegacyGhostTerm'), isEmpty);
+
+        // A different trigger can retain the entire eligibility predicate
+        // while producing incorrect rows. Reproduce this on the same file.
+        final trigger = (await current.customSelect(
+          "SELECT sql FROM sqlite_master WHERE name = 'content_search_translations_au'",
+        ).getSingle()).read<String>('sql');
+        final drifted = trigger.replaceFirst(
+          'WHERE c.id = NEW.content_id',
+          "WHERE c.id = 'not-a-real-content-id'",
+        );
+        expect(drifted, isNot(trigger));
+        await current.customStatement('DROP TRIGGER content_search_translations_au');
+        await current.customStatement(drifted);
+        await current.customStatement(
+          "UPDATE content_translations SET title = 'RepairedVisibleTerm' WHERE id = 'tr-fallback-en'",
+        );
+        expect(await _ids(catalog, query: 'RepairedVisibleTerm'), isEmpty);
+      } finally {
+        await current.close();
+      }
+
+      final repairedDrift = AppDatabase(NativeDatabase(file));
+      try {
+        expect(repairedDrift.schemaVersion, 5);
+        final catalog = DriftCatalogRepository(repairedDrift);
+        expect(await _ids(catalog, query: 'RepairedVisibleTerm'), ['fallback']);
+        expect(await _ids(catalog, query: 'LegacyGhostTerm'), isEmpty);
+        expect((await repairedDrift.select(repairedDrift.savedItems).getSingle()).note,
+          'synthetic personal note');
+        expect((await repairedDrift.select(repairedDrift.contentTranslations).get()).length, 2);
+      } finally {
+        await repairedDrift.close();
+      }
+    });
 
     test(
       'returns complete publishable detail and hides missing or non-public detail',

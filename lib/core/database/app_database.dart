@@ -287,9 +287,50 @@ class AppDatabase extends _$AppDatabase {
     },
     beforeOpen: (details) async {
       await customStatement('PRAGMA foreign_keys = ON');
+      await _refreshLegacySearchDefinitions();
     },
   );
+
+  // Schema v5's derived index predates complete-translation filtering.
+  // Refresh only the existing search triggers/rows, atomically, on opening
+  // a database with legacy definitions. Personal and editorial rows remain
+  // untouched, and current databases are not rebuilt on every launch.
+  Future<void> _refreshLegacySearchDefinitions() async {
+    final rows = await customSelect(
+      "SELECT name, sql FROM sqlite_master WHERE type = 'trigger'",
+    ).get();
+    final definitions = {
+      for (final row in rows) row.read<String>('name'): row.data['sql'],
+    };
+    final expected = Map<String, String>.fromIterables(
+      _searchTriggerNames,
+      _searchSchemaObjects.skip(1),
+    );
+    if (expected.entries.every((entry) {
+      final sql = definitions[entry.key];
+      return sql is String &&
+          _normalizeSearchTriggerSql(sql) ==
+              _normalizeSearchTriggerSql(entry.value);
+    })) {
+      return;
+    }
+    await transaction(() async {
+      for (final name in _searchTriggerNames) {
+        await customStatement('DROP TRIGGER IF EXISTS $name');
+      }
+      for (final statement in _searchSchemaObjects.skip(1)) {
+        await customStatement(statement);
+      }
+      await customStatement(_rebuildSearchIndex);
+    });
+  }
 }
+
+// sqlite_master preserves the trigger body but may omit a final semicolon.
+// Do not normalize its contents: a different predicate, join or DML must
+// trigger the existing atomic rebuild even if the eligibility SQL is present.
+String _normalizeSearchTriggerSql(String sql) =>
+    sql.trim().replaceFirst(RegExp(r';$'), '').trimRight();
 
 const _schemaIndexes = <String>[
   'CREATE INDEX content_items_editorial_status_idx ON content_items(editorial_status)',
@@ -318,6 +359,18 @@ CREATE TABLE bundled_catalog_installations (
   installed_at_utc_ms INTEGER NOT NULL
 )''';
 
+// Shared by the catalog resolver and all derived FTS rebuild paths. Match
+// Dart String.trim (including Unicode white space and BOM).
+const catalogTranslationWhitespaceSql =
+    'char(9,10,11,12,13,32,133,160,5760,8192,8193,8194,8195,8196,8197,'
+    '8198,8199,8200,8201,8202,8232,8233,8239,8287,12288,65279)';
+
+const _ftsTranslationEligibilitySql =
+    "t.translation_status = 'published' "
+    "AND t.source_version = c.version "
+    "AND trim(t.title, $catalogTranslationWhitespaceSql) <> '' "
+    "AND trim(t.body, $catalogTranslationWhitespaceSql) <> ''";
+
 // FTS5 is available in SQLite bundled by Drift; unicode61 folds case and Latin
 // diacritics. Triggers rebuild only affected content rows, including tag labels.
 const _reindexContentSql =
@@ -331,8 +384,7 @@ const _reindexContentSql =
     "coalesce((SELECT group_concat(g.code, ' ') FROM content_item_tags x "
     "JOIN tags g ON g.id = x.tag_id WHERE x.content_id = c.id), '') "
     "FROM content_items c LEFT JOIN content_translations t "
-    "ON t.content_id = c.id AND t.translation_status = 'published' "
-    "AND t.source_version = c.version "
+    "ON t.content_id = c.id AND $_ftsTranslationEligibilitySql "
     "WHERE c.id = :content_id GROUP BY c.id";
 
 String _contentTrigger(
@@ -362,8 +414,7 @@ String _tagTrigger(
     "coalesce((SELECT group_concat(g.code, ' ') FROM content_item_tags x "
     "JOIN tags g ON g.id = x.tag_id WHERE x.content_id = c.id), '') "
     "FROM content_items c LEFT JOIN content_translations t "
-    "ON t.content_id = c.id AND t.translation_status = 'published' "
-    "AND t.source_version = c.version "
+    "ON t.content_id = c.id AND $_ftsTranslationEligibilitySql "
     'WHERE c.id IN (SELECT content_id FROM content_item_tags WHERE tag_id = $tagIdExpression) '
     'GROUP BY c.id; END';
 
@@ -449,4 +500,4 @@ final _schemaObjects = <String>[
   _bundledCatalogInstallationsSql,
 ];
 const _rebuildSearchIndex =
-    '''DELETE FROM content_search; INSERT INTO content_search SELECT c.id, group_concat(t.title,' '), group_concat(t.summary,' '), group_concat(t.body,' '), coalesce((SELECT group_concat(tt.label,' ') FROM content_item_tags x JOIN tag_translations tt ON tt.tag_id=x.tag_id WHERE x.content_id=c.id),''), coalesce((SELECT group_concat(g.code,' ') FROM content_item_tags x JOIN tags g ON g.id=x.tag_id WHERE x.content_id=c.id),'') FROM content_items c LEFT JOIN content_translations t ON t.content_id=c.id AND t.translation_status='published' AND t.source_version=c.version GROUP BY c.id;''';
+    '''DELETE FROM content_search; INSERT INTO content_search SELECT c.id, group_concat(t.title,' '), group_concat(t.summary,' '), group_concat(t.body,' '), coalesce((SELECT group_concat(tt.label,' ') FROM content_item_tags x JOIN tag_translations tt ON tt.tag_id=x.tag_id WHERE x.content_id=c.id),''), coalesce((SELECT group_concat(g.code,' ') FROM content_item_tags x JOIN tags g ON g.id=x.tag_id WHERE x.content_id=c.id),'') FROM content_items c LEFT JOIN content_translations t ON t.content_id=c.id AND $_ftsTranslationEligibilitySql GROUP BY c.id;''';
