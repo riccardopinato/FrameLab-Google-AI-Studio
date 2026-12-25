@@ -27,6 +27,50 @@ void main() {
     expect(find.byKey(_toggleKey), findsOneWidget);
   });
 
+  testWidgets('read error is not an unsaved snapshot and retry restores real state', (
+    tester,
+  ) async {
+    final library = _FakeLibraryRepository();
+    addTearDown(library.dispose);
+    await _pumpDetail(tester, library: library);
+    library.emitError();
+    await tester.pump();
+    expect(_toggle(tester).onPressed, isNull);
+    await tester.tap(find.byKey(_toggleKey));
+    await tester.pump();
+    expect(library.saveCalls, 0);
+    expect(library.removeCalls, 0);
+
+    await tester.tap(find.byKey(const ValueKey('catalog-detail-save-read-retry')));
+    await tester.pump();
+    expect(_toggle(tester).onPressed, isNull);
+    library.emit(_savedItem());
+    await tester.pump();
+    expect(find.text('Salvato'), findsOneWidget);
+    expect(_toggle(tester).onPressed, isNotNull);
+    expect(find.byKey(const ValueKey('catalog-detail-save-read-retry')), findsNothing);
+  });
+
+  testWidgets('later read error disables removal from stale saved state', (
+    tester,
+  ) async {
+    final library = _FakeLibraryRepository();
+    addTearDown(library.dispose);
+    await _pumpDetail(tester, library: library);
+    library.emit(_savedItem());
+    await tester.pump();
+    library.emitError();
+    await tester.pump();
+    expect(_toggle(tester).onPressed, isNull);
+    await tester.tap(find.byKey(_toggleKey));
+    await tester.pump();
+    expect(library.removeCalls, 0);
+    library.emit(null);
+    await tester.pump();
+    expect(find.text('Salva'), findsOneWidget);
+    expect(_toggle(tester).onPressed, isNotNull);
+  });
+
   testWidgets('omits the toggle when LibraryScope is unavailable', (
     tester,
   ) async {
@@ -283,6 +327,7 @@ class _FakeLibraryRepository implements LibraryRepository {
   Completer<void>? removeCompleter;
 
   void emit(SavedItem? item) => _savedItem.add(item);
+  void emitError() => _savedItem.addError(StateError('read failed'));
 
   Future<void> dispose() => _savedItem.close();
 
