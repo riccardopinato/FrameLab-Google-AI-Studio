@@ -115,7 +115,7 @@ void main() {
       expect(repo.calls.map((c) => c.offset), [0, 2]);
     });
 
-    test('debounces search, clears query and resets pagination', () async {
+    testWidgets('debounces search, clears query and resets pagination', (tester) async {
       final repo = _FakeCatalogRepository(
         pages: [
           CatalogPage(items: [_content('initial')], hasMore: true),
@@ -128,15 +128,28 @@ void main() {
         const LocaleCode('en'),
         debounce: const Duration(milliseconds: 1),
       );
+      addTearDown(controller.dispose);
       await controller.loadInitial();
       controller.setQuery('light');
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(repo.calls, hasLength(1));
+      expect(controller.items.single.item.id, 'initial');
+      expect(controller.isInitialLoading, isTrue);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump();
       expect(controller.items.single.item.id, 'search');
       expect(repo.calls.last.query, 'light');
+      expect(repo.calls, hasLength(2));
+      expect(repo.calls.last.offset, 0);
       controller.clearQuery();
-      await Future<void>.delayed(const Duration(milliseconds: 5));
+      expect(repo.calls, hasLength(2));
+      expect(controller.isInitialLoading, isTrue);
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump();
       expect(controller.items.single.item.id, 'cleared');
       expect(repo.calls.last.offset, 0);
+      expect(repo.calls, hasLength(3));
+      expect(repo.calls.last.query, isEmpty);
+      expect(controller.isInitialLoading, isFalse);
     });
 
     test(
