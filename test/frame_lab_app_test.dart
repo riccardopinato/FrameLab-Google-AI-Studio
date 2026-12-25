@@ -145,6 +145,50 @@ void main() {
     );
   });
 
+  testWidgets('onboarding save reserves the action and freezes preferences', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final pending = Completer<void>();
+    final saves = <UserProfile>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ProfileEditor(
+            profile: null,
+            onSave: (profile) {
+              saves.add(profile);
+              return pending.future;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final chip = find.widgetWithText(FilterChip, 'Mirrorless camera');
+    final button = find.widgetWithText(FilledButton, 'Save preferences');
+    final staleSave = tester.widget<FilledButton>(button).onPressed!;
+    final staleEdit = tester.widget<FilterChip>(chip).onSelected!;
+    staleSave();
+    staleSave();
+    staleEdit(true);
+    await tester.pump();
+    expect(saves, hasLength(1));
+    expect(saves.single.cameraBodies, isEmpty);
+    expect(tester.widget<FilterChip>(chip).selected, isFalse);
+    expect(tester.widget<FilterChip>(chip).onSelected, isNull);
+    expect(tester.widget<FilledButton>(button).onPressed, isNull);
+    pending.complete();
+    await tester.pumpAndSettle();
+    expect(tester.widget<FilterChip>(chip).onSelected, isNotNull);
+    expect(tester.widget<FilledButton>(button).onPressed, isNotNull);
+  });
+
   testWidgets('saves selected equipment preferences from the editor', (
     tester,
   ) async {
