@@ -244,6 +244,12 @@ class _SaveToggle extends StatelessWidget {
             l10n.catalogDetailSaveError,
             style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
+          if (controller.canRetryRead)
+            TextButton(
+              key: const ValueKey('catalog-detail-save-read-retry'),
+              onPressed: controller.retryRead,
+              child: Text(l10n.catalogRetry),
+            ),
         ],
       ],
     );
