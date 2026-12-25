@@ -55,7 +55,7 @@ class DriftCatalogRepository implements CatalogRepository {
     final placeholders = List.filled(candidates.length, '?').join(',');
     final where = <String>[
       "c.editorial_status = 'published'",
-      'EXISTS (SELECT 1 FROM content_item_sources cis JOIN content_sources s ON s.id=cis.source_id WHERE cis.content_id=c.id AND s.rights_status=\'publishable\' AND trim(s.license_type) <> \'\')',
+      'EXISTS (SELECT 1 FROM content_item_sources cis JOIN content_sources s ON s.id=cis.source_id WHERE cis.content_id=c.id AND s.rights_status=\'publishable\' AND trim(s.license_type, ${db.catalogTranslationWhitespaceSql}) <> \'\')',
     ];
     if (filter.type != null) {
       where.add('c.type = ?');
@@ -211,7 +211,7 @@ class DriftCatalogRepository implements CatalogRepository {
         .get();
     final sources = await _database
         .customSelect(
-          'SELECT s.* FROM content_item_sources ct JOIN content_sources s ON s.id=ct.source_id WHERE ct.content_id=? AND s.rights_status=\'publishable\' AND trim(s.license_type) <> \'\'',
+          'SELECT s.* FROM content_item_sources ct JOIN content_sources s ON s.id=ct.source_id WHERE ct.content_id=? AND s.rights_status=\'publishable\' AND trim(s.license_type, ${db.catalogTranslationWhitespaceSql}) <> \'\'',
           variables: [Variable.withString(id)],
         )
         .get();
@@ -263,7 +263,7 @@ class DriftCatalogRepository implements CatalogRepository {
               JOIN content_sources s ON s.id = cis.source_id
               WHERE cis.content_id = c.id
                 AND s.rights_status = 'publishable'
-                AND trim(s.license_type) <> ''
+                AND trim(s.license_type, ${db.catalogTranslationWhitespaceSql}) <> ''
             )
           LIMIT 1''',
           variables: [
