@@ -17,30 +17,45 @@ class SavedItemController extends ChangeNotifier {
   bool _hasSnapshot = false;
   bool _isMutating = false;
   bool _disposed = false;
+  int _readGeneration = 0;
 
   SavedItem? get savedItem => _savedItem;
   Object? get error => _error;
   bool get isSaved => _savedItem != null;
   bool get isMutating => _isMutating;
-  bool get canToggle => _hasSnapshot && !_isMutating;
+  bool get canToggle => _hasSnapshot && !_isMutating && !_disposed;
+  bool get canRetryRead => !_hasSnapshot && _error != null && !_isMutating;
 
   void start() {
-    if (_subscription != null) return;
+    if (_subscription != null || _disposed) return;
+    final generation = ++_readGeneration;
     _subscription = _repository
         .watchSavedItem(contentId)
         .listen(
           (item) {
+            if (_disposed || generation != _readGeneration) return;
             _savedItem = item;
             _error = null;
             _hasSnapshot = true;
             _notify();
           },
           onError: (Object error, StackTrace stackTrace) {
+            if (_disposed || generation != _readGeneration) return;
             _error = error;
-            _hasSnapshot = true;
+            _hasSnapshot = false;
             _notify();
           },
         );
+  }
+
+  void retryRead() {
+    if (!canRetryRead || _disposed) return;
+    ++_readGeneration;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
+    _error = null;
+    _notify();
+    start();
   }
 
   Future<void> toggle() async {
@@ -69,6 +84,7 @@ class SavedItemController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    ++_readGeneration;
     unawaited(_subscription?.cancel());
     super.dispose();
   }

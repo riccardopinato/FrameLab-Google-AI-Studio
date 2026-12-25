@@ -17,6 +17,8 @@
   "libraryLoading": "Chargement du contenu enregistré",
   "libraryEmptyTitle": "Aucun contenu enregistré",
   "libraryEmptyDescription": "Enregistrez du contenu du catalogue pour le retrouver ici.",
+  "libraryContentUnavailableTitle": "Contenu enregistré indisponible",
+  "libraryContentUnavailableDescription": "Ce contenu n’est pas disponible dans le catalogue. Votre note et les détails de l’archive sont conservés.",
   "libraryErrorTitle": "Archive indisponible",
   "libraryErrorDescription": "Réessayez de charger votre contenu enregistré.",
   "libraryCardSemantics": "Ouvrir le contenu enregistré : {title}",

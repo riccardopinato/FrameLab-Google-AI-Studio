@@ -66,6 +66,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'Guarde conteúdo do catálogo para o encontrar aqui.';
 
   @override
+  String get libraryContentUnavailableTitle => 'Conteúdo guardado indisponível';
+
+  @override
+  String get libraryContentUnavailableDescription =>
+      'Este conteúdo não está disponível no catálogo. A sua nota e os dados do arquivo são mantidos.';
+
+  @override
   String get libraryErrorTitle => 'Arquivo indisponível';
 
   @override
@@ -739,6 +746,13 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   @override
   String get libraryEmptyDescription =>
       'Salve conteúdo do catálogo para encontrá-lo aqui.';
+
+  @override
+  String get libraryContentUnavailableTitle => 'Conteúdo salvo indisponível';
+
+  @override
+  String get libraryContentUnavailableDescription =>
+      'Este conteúdo não está disponível no catálogo. Sua nota e os dados do arquivo são mantidos.';
 
   @override
   String get libraryErrorTitle => 'Arquivo indisponível';

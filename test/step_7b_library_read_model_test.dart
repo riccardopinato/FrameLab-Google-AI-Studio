@@ -10,7 +10,7 @@ import 'package:framelab/features/library/presentation/library_controller.dart';
 
 void main() {
   test(
-    'joins saved items to localized content without changing their order',
+    'keeps unavailable saved items in their original repository order',
     () async {
       final library = _FakeLibraryRepository();
       final catalog = _FakeCatalogRepository();
@@ -30,15 +30,63 @@ void main() {
 
       expect(controller.entries.map((entry) => entry.savedItem.contentId), [
         'b',
+        'missing',
         'a',
       ]);
       expect(
-        controller.entries.map((entry) => entry.content.translation.title),
-        ['Titolo b', 'Titolo a'],
+        controller.entries.map((entry) => entry.content?.translation.title),
+        ['Titolo b', null, 'Titolo a'],
       );
       expect(catalog.locales, everyElement(const LocaleCode('it')));
     },
   );
+
+  test('unavailable items retain notes, identity and combined filters', () async {
+    final library = _FakeLibraryRepository();
+    final catalog = _FakeCatalogRepository();
+    final controller = LibraryController(
+      library,
+      catalog,
+      const LocaleCode('en'),
+    )..start();
+    addTearDown(() async {
+      controller.dispose();
+      await library.dispose();
+    });
+    final saved = SavedItem(
+      id: 'preserved-id',
+      contentId: 'missing',
+      collectionId: 'portraits',
+      note: 'My personal reminder',
+      status: SavedItemStatus.completed,
+      savedAtUtc: DateTime.utc(2026),
+      updatedAtUtc: DateTime.utc(2026),
+    );
+    final settled = _whenSettled(controller);
+    library.emit([_saved('a'), saved]);
+    await settled;
+
+    controller.setQuery('PERSONAL');
+    controller.setStatusFilter(SavedItemStatus.completed);
+    controller.setCollectionFilter('portraits');
+    final entry = controller.entries.single;
+    expect(entry.content, isNull);
+    expect(entry.savedItem, same(saved));
+
+    controller.setQuery('Title missing');
+    expect(controller.entries, isEmpty);
+    expect(controller.hasSavedItems, isTrue);
+    controller.clearFilters();
+    expect(controller.entries, hasLength(2));
+
+    // If the original is published again, resolve it against the same
+    // saved record (no note duplication or new ID).
+    catalog.restoreMissing = true;
+    await controller.retry();
+    final restored = controller.entries.last;
+    expect(restored.content!.translation.title, 'Title missing');
+    expect(restored.savedItem, same(saved));
+  });
 
   test('ignores stale catalog results after a locale change', () async {
     final library = _FakeLibraryRepository();
@@ -63,8 +111,8 @@ void main() {
     await Future<void>.value();
     await Future<void>.value();
 
-    expect(controller.entries.single.content.translation.locale.value, 'it');
-    expect(controller.entries.single.content.translation.title, 'Titolo a');
+    expect(controller.entries.single.content!.translation.locale.value, 'it');
+    expect(controller.entries.single.content!.translation.title, 'Titolo a');
   });
 
   test(
@@ -147,6 +195,7 @@ LocalizedContent _content(String id, LocaleCode locale) => LocalizedContent(
 class _FakeCatalogRepository implements CatalogRepository {
   final locales = <LocaleCode>[];
   int failuresRemaining = 0;
+  bool restoreMissing = false;
 
   @override
   Future<LocalizedContent?> getPublishedById(
@@ -158,7 +207,7 @@ class _FakeCatalogRepository implements CatalogRepository {
       failuresRemaining -= 1;
       throw StateError('catalog failed');
     }
-    return id == 'missing' ? null : _content(id, locale);
+    return id == 'missing' && !restoreMissing ? null : _content(id, locale);
   }
 
   @override

@@ -65,6 +65,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Save content from the catalog to find it here.';
 
   @override
+  String get libraryContentUnavailableTitle => 'Saved content unavailable';
+
+  @override
+  String get libraryContentUnavailableDescription =>
+      'This content is not available in the catalog. Your note and archive details are kept.';
+
+  @override
   String get libraryErrorTitle => 'Library unavailable';
 
   @override

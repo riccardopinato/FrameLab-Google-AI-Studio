@@ -106,6 +106,7 @@ class _FrameLabAppState extends State<FrameLabApp> {
             repository: _libraryRepository,
             child: ProfileScope(
               repository: _repository,
+              profile: snapshot.data,
               child: snapshot.connectionState == ConnectionState.waiting
                   ? const Scaffold(
                       body: Center(child: CircularProgressIndicator()),

@@ -144,6 +144,11 @@ class _ProfileEditorState extends State<ProfileEditor> {
     ),
   );
 
+  void _edit(VoidCallback change) {
+    if (!mounted || _isSaving) return;
+    setState(change);
+  }
+
   Widget _skillChoices(AppLocalizations l10n) => Wrap(
     spacing: FrameLabSpacing.small,
     runSpacing: FrameLabSpacing.small,
@@ -156,7 +161,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
               SkillLevel.advanced => l10n.skillAdvanced,
             }),
             selected: _skillLevel == level,
-            onSelected: (_) => setState(() => _skillLevel = level),
+            onSelected: _isSaving ? null : (_) => _edit(() => _skillLevel = level),
           ),
         )
         .toList(),
@@ -170,10 +175,15 @@ class _ProfileEditorState extends State<ProfileEditor> {
           (entry) => FilterChip(
             label: Text(entry.value),
             selected: selected.contains(entry.key),
-            onSelected: (value) => setState(
-              () =>
-                  value ? selected.add(entry.key) : selected.remove(entry.key),
-            ),
+            onSelected: _isSaving
+                ? null
+                : (value) => _edit(() {
+                    if (value) {
+                      selected.add(entry.key);
+                    } else {
+                      selected.remove(entry.key);
+                    }
+                  }),
           ),
         )
         .toList(),
@@ -207,8 +217,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
           ),
         ],
         selected: {_languageMode},
-        onSelectionChanged: (value) =>
-            setState(() => _languageMode = value.single),
+        onSelectionChanged: _isSaving
+            ? null
+            : (value) => _edit(() => _languageMode = value.single),
       ),
       if (_languageMode == LanguageMode.manual)
         DropdownButtonFormField<LocaleCode>(
@@ -222,7 +233,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
                 ),
               )
               .toList(),
-          onChanged: (value) => setState(() => _selectedLocale = value),
+          onChanged: _isSaving
+              ? null
+              : (value) => _edit(() => _selectedLocale = value),
         ),
     ],
   );
@@ -265,6 +278,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
   };
 
   Future<void> _save() async {
+    if (!mounted || _isSaving) return;
     final existing = widget.profile;
     final now = DateTime.now().toUtc();
     final profile = UserProfile(

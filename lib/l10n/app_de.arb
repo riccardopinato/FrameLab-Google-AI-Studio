@@ -17,6 +17,8 @@
   "libraryLoading": "Gespeicherte Inhalte werden geladen",
   "libraryEmptyTitle": "Noch keine gespeicherten Inhalte",
   "libraryEmptyDescription": "Speichere Inhalte aus dem Katalog, um sie hier zu finden.",
+  "libraryContentUnavailableTitle": "Gespeicherter Inhalt nicht verfügbar",
+  "libraryContentUnavailableDescription": "Dieser Inhalt ist im Katalog nicht verfügbar. Deine Notiz und die Archivdetails bleiben erhalten.",
   "libraryErrorTitle": "Archiv nicht verfügbar",
   "libraryErrorDescription": "Versuche erneut, deine gespeicherten Inhalte zu laden.",
   "libraryCardSemantics": "Gespeicherten Inhalt öffnen: {title}",
