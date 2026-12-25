@@ -93,6 +93,111 @@ void main() {
   );
 
   test(
+    'keeps archive read and pending item mutation failures independent',
+    () async {
+      final library = _LibraryFake();
+      final catalog = _CatalogFake();
+      final controller = LibraryController(
+        library,
+        catalog,
+        const LocaleCode('en'),
+      )..start();
+      addTearDown(() async {
+        controller.dispose();
+        await library.dispose();
+      });
+      library.emitSaved([_saved('light', note: 'before')]);
+      await _flush();
+
+      library.itemWrite = Completer<void>();
+      final update = controller.updateNote('light', 'after');
+      expect(controller.isBusy('light'), isTrue);
+      catalog.failuresRemaining = 1;
+      await controller.retry();
+      expect(controller.error, isA<StateError>());
+      expect(controller.isLoading, isFalse);
+      expect(controller.isBusy('light'), isTrue);
+      expect(controller.mutationError, isNull);
+      expect(controller.entries.single.savedItem.note, 'before');
+      expect(await controller.remove('light'), isFalse);
+      expect(library.itemWriteCalls, 1);
+      library.itemWrite!.complete();
+      expect(await update, isTrue);
+      expect(library.lastNote, 'after');
+      expect(controller.error, isA<StateError>());
+      expect(controller.isBusy('light'), isFalse);
+      library.emitSaved([_saved('light', note: 'after')]);
+      await _flush();
+      expect(controller.error, isNull);
+      expect(controller.entries.single.savedItem.note, 'after');
+
+      library.itemWrite = Completer<void>();
+      final remove = controller.remove('light');
+      expect(controller.isBusy('light'), isTrue);
+      catalog.failuresRemaining = 1;
+      await controller.retry();
+      expect(controller.error, isA<StateError>());
+      final readError = controller.error;
+      final mutationError = StateError('remove failed');
+      library.itemWrite!.completeError(mutationError);
+      expect(await remove, isFalse);
+      expect(controller.mutationError, same(mutationError));
+      expect(controller.error, same(readError));
+      expect(controller.isBusy('light'), isFalse);
+      expect(controller.entries.single.savedItem.note, 'after');
+      controller.clearMutationError();
+      expect(controller.mutationError, isNull);
+      expect(controller.error, same(readError));
+      await controller.retry();
+      expect(controller.error, isNull);
+      expect(controller.entries.single.savedItem.note, 'after');
+      expect(library.itemWriteCalls, 2);
+    },
+  );
+
+  test(
+    'repeated catalog retry failures keep archive identity and stay retryable',
+    () async {
+      final library = _LibraryFake();
+      final catalog = _CatalogFake();
+      final controller = LibraryController(
+        library,
+        catalog,
+        const LocaleCode('en'),
+      )..start();
+      addTearDown(() async {
+        controller.dispose();
+        await library.dispose();
+      });
+      library.emitSaved([_saved('light', note: 'before')]);
+      await _flush();
+      controller.setQuery('light');
+      catalog.failuresRemaining = 3;
+      library.emitSaved([_saved('light', note: 'latest')]);
+      await _flush();
+      expect(controller.error, isA<StateError>());
+      expect(controller.isLoading, isFalse);
+      expect(controller.hasLoaded, isTrue);
+      expect(controller.entries.single.savedItem.note, 'before');
+      for (var attempt = 0; attempt < 2; attempt++) {
+        final retry = controller.retry();
+        expect(controller.isLoading, isTrue);
+        await retry;
+        expect(controller.error, isA<StateError>());
+        expect(controller.isLoading, isFalse);
+        expect(controller.hasLoaded, isTrue);
+        expect(controller.query, 'light');
+        expect(controller.entries.single.savedItem.note, 'before');
+      }
+      await controller.retry();
+      expect(controller.error, isNull);
+      expect(controller.isLoading, isFalse);
+      expect(controller.entries.single.savedItem.note, 'latest');
+      expect(library.itemWriteCalls, 0);
+    },
+  );
+
+  test(
     'blocks concurrent collection mutations until Drift write completes',
     () async {
       final library = _LibraryFake();
@@ -153,38 +258,46 @@ SavedItem _saved(
 );
 
 class _CatalogFake implements CatalogRepository {
+  int failuresRemaining = 0;
+
   @override
   Future<LocalizedContent?> getPublishedById(
     String id, {
     required LocaleCode locale,
-  }) async => LocalizedContent(
-    item: ContentItem(
-      id: id,
-      type: ContentType.tip,
-      primaryCategory: 'practice',
-      difficulty: Difficulty.beginner,
-      premium: false,
-      canonicalLocale: const LocaleCode('en'),
-      editorialStatus: EditorialStatus.published,
-      version: 1,
-      createdAt: DateTime.utc(2026),
-      updatedAt: DateTime.utc(2026),
-    ),
-    translation: ContentTranslation(
-      id: '$id-en',
-      contentId: id,
-      locale: locale,
-      title: 'Title $id',
-      summary: 'Summary $id',
-      body: 'Body',
-      status: TranslationStatus.published,
-      method: TranslationMethod.human,
-      sourceVersion: 1,
-      createdAt: DateTime.utc(2026),
-      updatedAt: DateTime.utc(2026),
-    ),
-    tags: const [],
-  );
+  }) async {
+    if (failuresRemaining > 0) {
+      failuresRemaining--;
+      throw StateError('catalog failed');
+    }
+    return LocalizedContent(
+      item: ContentItem(
+        id: id,
+        type: ContentType.tip,
+        primaryCategory: 'practice',
+        difficulty: Difficulty.beginner,
+        premium: false,
+        canonicalLocale: const LocaleCode('en'),
+        editorialStatus: EditorialStatus.published,
+        version: 1,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+      translation: ContentTranslation(
+        id: '$id-en',
+        contentId: id,
+        locale: locale,
+        title: 'Title $id',
+        summary: 'Summary $id',
+        body: 'Body',
+        status: TranslationStatus.published,
+        method: TranslationMethod.human,
+        sourceVersion: 1,
+        createdAt: DateTime.utc(2026),
+        updatedAt: DateTime.utc(2026),
+      ),
+      tags: const [],
+    );
+  }
 
   @override
   Future<CatalogDetail?> getPublishedDetailById(
@@ -222,6 +335,8 @@ class _LibraryFake implements LibraryRepository {
   String? lastCollectionId;
   Completer<void>? collectionWrite;
   int collectionWriteCalls = 0;
+  Completer<void>? itemWrite;
+  int itemWriteCalls = 0;
 
   void emitSaved(List<SavedItem> value) => saved.add(value);
   void emitCollections(List<CollectionWithCount> value) =>
@@ -232,6 +347,8 @@ class _LibraryFake implements LibraryRepository {
   }
 
   Future<void> _write() async {
+    itemWriteCalls++;
+    await itemWrite?.future;
     if (failure case final error?) throw error;
   }
 
