@@ -40,7 +40,10 @@ class _HomePageState extends State<HomePage> {
 
   void _retry(Future<List<LocalizedContent>> failed) {
     if (!mounted || !identical(failed, _catalog)) return;
-    setState(() => _catalog = _readCatalog());
+    final next = _readCatalog();
+    setState(() {
+      _catalog = next;
+    });
   }
 
   @override
