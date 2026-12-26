@@ -563,8 +563,8 @@ Future<void> _pumpLibrary(
         builder: (context, state) => const Scaffold(body: LibraryPage()),
       ),
       GoRoute(
-        path: '/explore/content/:contentId',
-        name: AppRoutes.exploreContentName,
+        path: '/library/content/:contentId',
+        name: AppRoutes.libraryContentName,
         builder: (context, state) =>
             Text('detail:${state.pathParameters['contentId']}'),
       ),

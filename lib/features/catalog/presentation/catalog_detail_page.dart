@@ -13,9 +13,11 @@ import 'catalog_scope.dart';
 import 'content_visual.dart';
 
 class CatalogDetailPage extends StatefulWidget {
-  const CatalogDetailPage({required this.contentId, super.key});
+  const CatalogDetailPage({required this.contentId,
+    this.fallbackDestination = AppDestination.explore, super.key});
 
   final String? contentId;
+  final AppDestination fallbackDestination;
 
   @override
   State<CatalogDetailPage> createState() => _CatalogDetailPageState();
@@ -88,13 +90,15 @@ class _CatalogDetailPageState extends State<CatalogDetailPage> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
-          tooltip: l10n.catalogDetailBack,
+          tooltip: widget.fallbackDestination == AppDestination.library
+              ? MaterialLocalizations.of(context).backButtonTooltip
+              : l10n.catalogDetailBack,
           icon: const Icon(Icons.arrow_back),
           onPressed: () {
             if (context.canPop()) {
               context.pop();
             } else {
-              context.go(AppDestination.explore.path);
+              context.go(widget.fallbackDestination.path);
             }
           },
         ),
