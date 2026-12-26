@@ -189,14 +189,10 @@ void registerStep8bAppUiJourney() {
     final outgoingAnimation = outgoingRoute.animation;
     void traceExploreBack(String phase) {
       final configuration = appRouter.routerDelegate.currentConfiguration;
-      final matches = <String>[];
-      configuration.visitRouteMatches((match) {
-        matches.add('${match.runtimeType}:${match.matchedLocation}:${match.pageKey}');
-        return true;
-      });
+      final activeState = appRouter.state;
       final navigator = outgoingRoute.navigator;
       debugPrint('STEP8B Explore back $phase uri=${configuration.uri} '
-          'matches=$matches current=${outgoingRoute.isCurrent} '
+          'topUri=${activeState.uri} current=${outgoingRoute.isCurrent} '
           'navigatorAttached=${navigator != null} canPop=${navigator?.canPop()} '
           'internal=${navigator == null ? null : outgoingRoute.willHandlePopInternally} '
           'animation=${navigator == null ? null : outgoingAnimation?.status} '
