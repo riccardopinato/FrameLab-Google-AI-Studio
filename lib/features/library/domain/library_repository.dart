@@ -8,7 +8,7 @@ abstract interface class LibraryRepository {
     String? collectionId,
   });
   Future<SavedItem> save(String contentId, {String? collectionId});
-  Future<void> remove(String contentId);
+  Future<void> remove(String contentId, {SavedItem? expected});
   Future<void> updateNote(String contentId, String? note);
   Future<void> updateStatus(String contentId, SavedItemStatus status);
   Future<void> assignCollection(String contentId, String? collectionId);

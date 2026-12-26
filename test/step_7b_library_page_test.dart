@@ -239,6 +239,7 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(library.removedIds, ['missing']);
+    expect(library.removeExpected?.contentId, 'missing');
     semantics.dispose();
   });
 
@@ -717,6 +718,7 @@ class _FakeLibraryRepository implements LibraryRepository {
   SavedItemStatus? lastStatus;
   String? lastCollectionId;
   final removedIds = <String>[];
+  SavedItem? removeExpected;
   Completer<void>? collectionWrite;
   int collectionWriteCalls = 0;
   int renameCalls = 0;
@@ -749,8 +751,9 @@ class _FakeLibraryRepository implements LibraryRepository {
       throw UnsupportedError('not used');
 
   @override
-  Future<void> remove(String contentId) async {
+  Future<void> remove(String contentId, {SavedItem? expected}) async {
     removedIds.add(contentId);
+    removeExpected = expected;
   }
 
   @override

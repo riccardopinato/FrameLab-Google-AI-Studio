@@ -460,7 +460,10 @@ Future<void> _showItemEditor(
               final confirmed = await _confirm(context, title: l10n.libraryRemoveTitle, message: l10n.libraryRemoveMessage);
               if (!dialogContext.mounted) return;
               if (!confirmed || !canEdit()) { setDialogState(() => saving = false); return; }
-              final removed = await controller.remove(entry.savedItem.contentId);
+              final removed = await controller.remove(
+                entry.savedItem.contentId,
+                expected: entry.savedItem,
+              );
               if (!dialogContext.mounted) return;
               if (removed) { Navigator.pop(dialogContext); }
               else { setDialogState(() { saving = false; failed = true; }); }

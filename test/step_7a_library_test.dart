@@ -149,6 +149,27 @@ void main() {
       },
     );
 
+    test('conditional removal refuses changed and recreated saved rows', () async {
+      final db = _db(null);
+      addTearDown(db.close);
+      await _content(db, 'guarded');
+      final repo = DriftLibraryRepository(db, now: () => DateTime.utc(2024));
+      final first = await repo.save('guarded');
+      await repo.updateNote('guarded', 'keep this note');
+      await expectLater(repo.remove('guarded', expected: first), throwsStateError);
+      final edited = (await repo.getSavedItems()).single;
+      expect(edited.note, 'keep this note');
+      expect(edited.updatedAtUtc, first.updatedAtUtc);
+      await repo.remove('guarded', expected: edited);
+      await expectLater(repo.remove('guarded', expected: edited), throwsStateError);
+      final replacement = await repo.save('guarded');
+      expect(replacement.id, isNot(first.id));
+      await expectLater(repo.remove('guarded', expected: edited), throwsStateError);
+      expect((await repo.getSavedItems()).single.id, replacement.id);
+      await repo.remove('guarded', expected: replacement);
+      expect(await repo.getSavedItems(), isEmpty);
+    });
+
     test('persists saved records after reopening a database', () async {
       final file = File(
         '${Directory.systemTemp.path}/framelab-library-${DateTime.now().microsecondsSinceEpoch}.sqlite',

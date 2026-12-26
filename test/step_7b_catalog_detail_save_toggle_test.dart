@@ -163,6 +163,8 @@ void main() {
 
     expect(library.saveCalls, 0);
     expect(library.removeCalls, 1);
+    expect(library.removeExpected?.note, 'Personal archive note');
+    expect(library.removeExpected?.id, 'saved-detail');
   });
 
   testWidgets('Saved rejects a stale confirmation and duplicate tap', (tester) async {
@@ -372,6 +374,7 @@ class _FakeLibraryRepository implements LibraryRepository {
 
   int saveCalls = 0;
   int removeCalls = 0;
+  SavedItem? removeExpected;
   int saveFailuresRemaining = 0;
   bool emitOnSuccessfulSave = false;
   Completer<SavedItem>? saveCompleter;
@@ -406,8 +409,9 @@ class _FakeLibraryRepository implements LibraryRepository {
   );
 
   @override
-  Future<void> remove(String contentId) async {
+  Future<void> remove(String contentId, {SavedItem? expected}) async {
     removeCalls += 1;
+    removeExpected = expected;
     final pending = removeCompleter;
     if (pending != null) await pending.future;
   }

@@ -253,8 +253,11 @@ class LibraryController extends ChangeNotifier {
     ),
   );
 
-  Future<bool> remove(String contentId) =>
-      _mutate(contentId, () => _libraryRepository.remove(contentId));
+  Future<bool> remove(String contentId, {SavedItem? expected}) =>
+      _mutate(
+        contentId,
+        () => _libraryRepository.remove(contentId, expected: expected),
+      );
 
   Future<bool> _mutate(
     String contentId,

@@ -60,14 +60,15 @@ class SavedItemController extends ChangeNotifier {
 
   Future<void> toggle() async {
     if (!canToggle) return;
+    final expected = _savedItem;
     _isMutating = true;
     _error = null;
     _notify();
     try {
-      if (_savedItem == null) {
+      if (expected == null) {
         await _repository.save(contentId);
       } else {
-        await _repository.remove(contentId);
+        await _repository.remove(contentId, expected: expected);
       }
     } catch (error) {
       _error = error;
