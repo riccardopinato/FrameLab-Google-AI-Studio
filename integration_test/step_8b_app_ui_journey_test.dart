@@ -8,6 +8,7 @@ import 'package:framelab/app/router/app_router.dart';
 import 'package:framelab/app/router/app_routes.dart';
 import 'package:framelab/app/router/frame_lab_shell.dart';
 import 'package:framelab/core/database/app_database.dart';
+import 'package:framelab/features/catalog/presentation/catalog_detail_page.dart';
 import 'package:framelab/features/editorial/data/bundled_catalog_bootstrap.dart';
 import 'package:framelab/features/library/data/drift_library_repository.dart';
 import 'package:framelab/features/library/domain/library_models.dart';
@@ -179,10 +180,47 @@ void registerStep8bAppUiJourney() {
     await _pumpTransition(tester);
     final exploreBack = find.byTooltip('Back to catalog');
     expect(exploreBack.hitTestable(), findsOneWidget);
+    final detailPage = find.byType(CatalogDetailPage);
+    final backOwner = find.ancestor(
+      of: exploreBack.hitTestable(), matching: detailPage,
+    );
+    expect(backOwner, findsOneWidget);
+    final outgoingRoute = ModalRoute.of(tester.element(backOwner))!;
+    final outgoingAnimation = outgoingRoute.animation;
+    void traceExploreBack(String phase) {
+      final configuration = appRouter.routerDelegate.currentConfiguration;
+      final matches = <String>[];
+      configuration.visitRouteMatches((match) {
+        matches.add('${match.runtimeType}:${match.matchedLocation}:${match.pageKey}');
+        return true;
+      });
+      final navigator = outgoingRoute.navigator;
+      debugPrint('STEP8B Explore back $phase uri=${configuration.uri} '
+          'matches=$matches current=${outgoingRoute.isCurrent} '
+          'navigatorAttached=${navigator != null} canPop=${navigator?.canPop()} '
+          'internal=${navigator == null ? null : outgoingRoute.willHandlePopInternally} '
+          'animation=${navigator == null ? null : outgoingAnimation?.status} '
+          'value=${navigator == null ? null : outgoingAnimation?.value} '
+          'detailPages=${detailPage.evaluate().length}');
+    }
+    traceExploreBack('before');
     await tester.tap(exploreBack.hitTestable());
-    await _pumpTransition(tester);
+    traceExploreBack('after tap before frame');
+    // A single pump(duration) produces one frame; the reverse ticker may
+    // start there at elapsed zero. Pump actual bounded successive frames.
+    for (var frame = 0;
+        frame < 40 && (detailPage.evaluate().isNotEmpty ||
+            find.text('Content detail').evaluate().isNotEmpty);
+        frame++) {
+      await _pumpForIo(tester, const Duration(milliseconds: 50));
+      if (frame == 0 || frame % 5 == 4 || detailPage.evaluate().isEmpty) {
+        traceExploreBack('frame ${frame + 1}');
+      }
+    }
+    traceExploreBack('final');
     expect(tester.widget<FrameLabShell>(find.byType(FrameLabShell))
         .navigationShell.currentIndex, AppDestination.explore.index);
+    expect(detailPage, findsNothing);
     expect(find.text('Content detail'), findsNothing);
     final catalog = find.byKey(const ValueKey('catalog-scroll'));
     await _pumpUntilFound(tester, catalog);
