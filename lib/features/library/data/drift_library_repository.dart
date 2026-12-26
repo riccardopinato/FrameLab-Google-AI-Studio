@@ -78,15 +78,70 @@ class DriftLibraryRepository implements LibraryRepository {
   )..where((row) => row.contentId.equals(contentId))).getSingleOrNull();
 
   @override
-  Future<void> remove(String contentId) => (_database.delete(
-    _database.savedItems,
-  )..where((row) => row.contentId.equals(contentId))).go().then((_) {});
+  Future<void> remove(String contentId, {SavedItem? expected}) =>
+      _database.transaction(() async {
+        final row = await _byContentId(contentId);
+        if (row == null) {
+          if (expected != null) {
+            throw StateError('Saved item changed before removal');
+          }
+          return;
+        }
+        final current = savedItemFromRow(row);
+        if (expected != null &&
+            (current.id != expected.id ||
+                current.contentId != expected.contentId ||
+                current.collectionId != expected.collectionId ||
+                current.note != expected.note ||
+                current.status != expected.status ||
+                current.savedAtUtc != expected.savedAtUtc ||
+                current.updatedAtUtc != expected.updatedAtUtc)) {
+          throw StateError('Saved item changed before removal');
+        }
+        final removed = await (_database.delete(_database.savedItems)
+              ..where((row) => row.id.equals(current.id) &
+                  row.contentId.equals(contentId)))
+            .go();
+        if (removed != 1) {
+          throw StateError('Saved item changed before removal');
+        }
+      });
 
-  Future<void> _update(String contentId, db.SavedItemsCompanion values) =>
-      (_database.update(_database.savedItems)
+  Future<void> _update(
+    String contentId,
+    db.SavedItemsCompanion values, {
+    SavedItem? expected,
+  }) async {
+    if (expected == null) {
+      await (_database.update(_database.savedItems)
             ..where((row) => row.contentId.equals(contentId)))
-          .write(values)
-          .then((_) {});
+          .write(values);
+      return;
+    }
+    await _database.transaction(() async {
+      final row = await _byContentId(contentId);
+      if (row == null) {
+        throw StateError('Saved item changed before update');
+      }
+      final current = savedItemFromRow(row);
+      if (current.id != expected.id ||
+          current.contentId != expected.contentId ||
+          current.collectionId != expected.collectionId ||
+          current.note != expected.note ||
+          current.status != expected.status ||
+          current.savedAtUtc != expected.savedAtUtc ||
+          current.updatedAtUtc != expected.updatedAtUtc) {
+        throw StateError('Saved item changed before update');
+      }
+      final count = await (_database.update(_database.savedItems)
+            ..where((row) => row.id.equals(current.id) &
+                row.contentId.equals(contentId)))
+          .write(values);
+      if (count != 1) {
+        throw StateError('Saved item changed before update');
+      }
+    });
+  }
 
   @override
   Future<void> updateNote(String contentId, String? note) => _update(
@@ -121,6 +176,7 @@ class DriftLibraryRepository implements LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   }) => _update(
     contentId,
     db.SavedItemsCompanion(
@@ -129,6 +185,7 @@ class DriftLibraryRepository implements LibraryRepository {
       collectionId: Value(collectionId),
       updatedAtUtcMs: Value(_milliseconds(_utcNow)),
     ),
+    expected: expected,
   );
 
   @override
@@ -178,26 +235,61 @@ class DriftLibraryRepository implements LibraryRepository {
     return collection;
   }
 
+  // Match the saved-item expected-row contract. A dialog's last stream
+  // emission is not an authoritative check once a write queues behind SQLite.
+  Future<void> _mutateCollection(
+    String id,
+    Collection? expected,
+    Future<int> Function() mutate,
+  ) => _database.transaction(() async {
+    if (expected != null) {
+      final current = await (_database.select(_database.collections)
+            ..where((row) => row.id.equals(id)))
+          .getSingleOrNull();
+      if (current == null ||
+          current.id != expected.id ||
+          current.name != expected.name ||
+          current.createdAtUtcMs != _milliseconds(expected.createdAtUtc) ||
+          current.updatedAtUtcMs != _milliseconds(expected.updatedAtUtc)) {
+        throw StateError('Collection changed before update');
+      }
+    }
+    final affected = await mutate();
+    if (affected != 1) {
+      throw StateError('Collection changed before update');
+    }
+  });
+
   @override
-  Future<void> renameCollection(String id, String name) async {
+  Future<void> renameCollection(String id, String name, {Collection? expected}) {
+    final now = _utcNow;
     final normalized = Collection(
       id: id,
       name: name,
-      createdAtUtc: _utcNow,
-      updatedAtUtc: _utcNow,
+      createdAtUtc: now,
+      updatedAtUtc: now,
     ).name;
-    await (_database.update(
-      _database.collections,
-    )..where((row) => row.id.equals(id))).write(
-      db.CollectionsCompanion(
-        name: Value(normalized),
-        updatedAtUtcMs: Value(_milliseconds(_utcNow)),
+    return _mutateCollection(
+      id,
+      expected,
+      () => (_database.update(
+        _database.collections,
+      )..where((row) => row.id.equals(id))).write(
+        db.CollectionsCompanion(
+          name: Value(normalized),
+          updatedAtUtcMs: Value(_milliseconds(now)),
+        ),
       ),
     );
   }
 
   @override
-  Future<void> deleteCollection(String id) => (_database.delete(
-    _database.collections,
-  )..where((row) => row.id.equals(id))).go().then((_) {});
+  Future<void> deleteCollection(String id, {Collection? expected}) =>
+      _mutateCollection(
+        id,
+        expected,
+        () => (_database.delete(_database.collections)
+              ..where((row) => row.id.equals(id)))
+            .go(),
+      );
 }

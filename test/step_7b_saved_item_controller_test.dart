@@ -121,7 +121,7 @@ class _FakeLibraryRepository implements LibraryRepository {
   );
 
   @override
-  Future<void> remove(String contentId) async {
+  Future<void> remove(String contentId, {SavedItem? expected}) async {
     removeCalls += 1;
     if (removeFailuresRemaining > 0) {
       removeFailuresRemaining -= 1;
@@ -146,10 +146,10 @@ class _FakeLibraryRepository implements LibraryRepository {
       throw UnsupportedError('not used');
 
   @override
-  Future<void> deleteCollection(String id) async {}
+  Future<void> deleteCollection(String id, {Collection? expected}) async {}
 
   @override
-  Future<void> renameCollection(String id, String name) async {}
+  Future<void> renameCollection(String id, String name, {Collection? expected}) async {}
 
   @override
   Future<void> updateDetails(
@@ -157,6 +157,7 @@ class _FakeLibraryRepository implements LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   }) async {}
 
   @override

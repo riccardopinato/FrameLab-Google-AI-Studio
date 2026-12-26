@@ -31,15 +31,19 @@ class LibraryController extends ChangeNotifier {
   List<SavedItem> _savedItems = const [];
   List<LibraryEntry> _allEntries = const [];
   List<CollectionWithCount> _collections = const [];
+  bool _hasLoadedCollections = false;
   String _query = '';
   SavedItemStatus? _statusFilter;
   String? _collectionFilter;
   Object? _error;
+  Object? _savedStreamError;
+  Object? _collectionStreamError;
   Object? _mutationError;
   bool _isLoading = true;
   bool _hasLoaded = false;
   bool _disposed = false;
   bool _collectionBusy = false;
+  bool _retryingStreams = false;
   int _requestSerial = 0;
   final Set<String> _busyContentIds = {};
 
@@ -68,9 +72,11 @@ class LibraryController extends ChangeNotifier {
   String get query => _query;
   SavedItemStatus? get statusFilter => _statusFilter;
   String? get collectionFilter => _collectionFilter;
-  Object? get error => _error;
+  Object? get error => _savedStreamError ?? _collectionStreamError ?? _error;
   Object? get mutationError => _mutationError;
   bool get isLoading => _isLoading;
+  bool get isRetrying => _retryingStreams || (_isLoading && error != null);
+  bool get canMutate => !_disposed && error == null && !_retryingStreams;
   bool get hasLoaded => _hasLoaded;
   bool get hasSavedItems => _allEntries.isNotEmpty;
   bool get isCollectionBusy => _collectionBusy;
@@ -80,16 +86,65 @@ class LibraryController extends ChangeNotifier {
       _collectionFilter != null;
   bool isBusy(String contentId) => _busyContentIds.contains(contentId);
 
+  // Compare the unfiltered latest saved stream, not the potentially stale
+  // rendered catalog snapshot. Never let a recovered dialog overwrite a row
+  // that changed or disappeared while it was open.
+  bool isCurrentItem(SavedItem opened) => _savedItems.any((current) =>
+      current.id == opened.id && current.contentId == opened.contentId &&
+      current.updatedAtUtc == opened.updatedAtUtc &&
+      current.note == opened.note && current.status == opened.status &&
+      current.collectionId == opened.collectionId);
+
+  bool isCurrentCollection(Collection opened) => _collections.any((value) {
+    final current = value.collection;
+    return current.id == opened.id && current.name == opened.name &&
+        current.createdAtUtc == opened.createdAtUtc &&
+        current.updatedAtUtc == opened.updatedAtUtc;
+  });
+
+  bool canModifyCollection(Collection opened) => canMutate && !_isLoading &&
+      !_collectionBusy && isCurrentCollection(opened);
+
+  void reportStaleCollection() {
+    if (_disposed) return;
+    _mutationError = StateError('The collection changed while the dialog was open.');
+    _notify();
+  }
+
+  bool isCurrentCollectionChoice(String? id, SavedItem opened) =>
+      id == null || _collections.any((value) => value.collection.id == id) ||
+      (!_hasLoadedCollections && id == opened.collectionId);
+
+
   void start() {
+    if (_disposed) return;
+    _subscribeSaved();
+    _subscribeCollections();
+  }
+
+  void _subscribeSaved() {
     if (_savedSubscription != null) return;
     _savedSubscription = _libraryRepository.watchSavedItems().listen((items) {
+      _savedStreamError = null;
       _savedItems = List.unmodifiable(items);
       unawaited(_resolve(items));
-    }, onError: _onStreamError);
+    }, onError: (Object error, StackTrace stackTrace) {
+      _savedStreamError = error;
+      // A stale catalog lookup cannot recover a failed archive stream.
+      ++_requestSerial;
+      _isLoading = false;
+      _notify();
+    });
+  }
+
+  void _subscribeCollections() {
+    if (_collectionSubscription != null) return;
     _collectionSubscription = _libraryRepository.watchCollections().listen((
       collections,
     ) {
+      _collectionStreamError = null;
       _collections = List.unmodifiable(collections);
+      _hasLoadedCollections = true;
       if (_collectionFilter != null &&
           !_collections.any(
             (entry) => entry.collection.id == _collectionFilter,
@@ -97,13 +152,10 @@ class LibraryController extends ChangeNotifier {
         _collectionFilter = null;
       }
       _notify();
-    }, onError: _onStreamError);
-  }
-
-  void _onStreamError(Object error, StackTrace stackTrace) {
-    _error = error;
-    _isLoading = false;
-    _notify();
+    }, onError: (Object error, StackTrace stackTrace) {
+      _collectionStreamError = error;
+      _notify();
+    });
   }
 
   void setLocale(LocaleCode locale) {
@@ -143,7 +195,33 @@ class LibraryController extends ChangeNotifier {
     _notify();
   }
 
-  Future<void> retry() => _resolve(_savedItems);
+  Future<void> retry() async {
+    if (_disposed || isRetrying) return;
+    // Keep stream failures visible until a fresh emission confirms recovery.
+    // Re-resolving cached saved rows cannot prove recovery of either stream.
+    final retrySaved = _savedStreamError != null;
+    final retryCollections = _collectionStreamError != null;
+    _retryingStreams = retrySaved || retryCollections;
+    _notify();
+    try {
+      if (retrySaved) {
+        final subscription = _savedSubscription;
+        _savedSubscription = null;
+        await subscription?.cancel();
+        if (!_disposed) _subscribeSaved();
+      }
+      if (retryCollections) {
+        final subscription = _collectionSubscription;
+        _collectionSubscription = null;
+        await subscription?.cancel();
+        if (!_disposed) _subscribeCollections();
+      }
+      if (!retrySaved && !retryCollections) await _resolve(_savedItems);
+    } finally {
+      _retryingStreams = false;
+      _notify();
+    }
+  }
 
   Future<bool> updateNote(String contentId, String? note) =>
       _mutate(contentId, () => _libraryRepository.updateNote(contentId, note));
@@ -165,6 +243,7 @@ class LibraryController extends ChangeNotifier {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   }) => _mutate(
     contentId,
     () => _libraryRepository.updateDetails(
@@ -172,17 +251,21 @@ class LibraryController extends ChangeNotifier {
       note: note,
       status: status,
       collectionId: collectionId,
+      expected: expected,
     ),
   );
 
-  Future<bool> remove(String contentId) =>
-      _mutate(contentId, () => _libraryRepository.remove(contentId));
+  Future<bool> remove(String contentId, {SavedItem? expected}) =>
+      _mutate(
+        contentId,
+        () => _libraryRepository.remove(contentId, expected: expected),
+      );
 
   Future<bool> _mutate(
     String contentId,
     Future<void> Function() operation,
   ) async {
-    if (_busyContentIds.contains(contentId)) return false;
+    if (!canMutate || _isLoading || _busyContentIds.contains(contentId)) return false;
     _busyContentIds.add(contentId);
     _mutationError = null;
     _notify();
@@ -201,14 +284,18 @@ class LibraryController extends ChangeNotifier {
   Future<bool> createCollection(String name) =>
       _collectionMutation(() => _libraryRepository.createCollection(name));
 
-  Future<bool> renameCollection(String id, String name) =>
-      _collectionMutation(() => _libraryRepository.renameCollection(id, name));
+  Future<bool> renameCollection(String id, String name, {Collection? expected}) =>
+      _collectionMutation(
+        () => _libraryRepository.renameCollection(id, name, expected: expected),
+      );
 
-  Future<bool> deleteCollection(String id) =>
-      _collectionMutation(() => _libraryRepository.deleteCollection(id));
+  Future<bool> deleteCollection(String id, {Collection? expected}) =>
+      _collectionMutation(
+        () => _libraryRepository.deleteCollection(id, expected: expected),
+      );
 
   Future<bool> _collectionMutation(Future<Object?> Function() operation) async {
-    if (_collectionBusy) return false;
+    if (!canMutate || _collectionBusy) return false;
     _collectionBusy = true;
     _mutationError = null;
     _notify();
@@ -227,7 +314,6 @@ class LibraryController extends ChangeNotifier {
   Future<void> _resolve(List<SavedItem> items) async {
     final serial = ++_requestSerial;
     _isLoading = true;
-    _error = null;
     _notify();
     try {
       final resolved = await Future.wait(
@@ -240,6 +326,7 @@ class LibraryController extends ChangeNotifier {
         }),
       );
       if (serial != _requestSerial) return;
+      _error = null;
       _allEntries = List.unmodifiable(resolved);
       _hasLoaded = true;
     } catch (error) {

@@ -20,9 +20,23 @@ class DriftCatalogRepository implements CatalogRepository {
   Stream<List<LocalizedContent>> watchPublished({
     required LocaleCode locale,
     CatalogFilter filter = const CatalogFilter(),
-  }) => _database.contentItems.select().watch().asyncMap(
-    (_) => getPublished(locale: locale, filter: filter),
-  );
+  }) => _database
+      // An item row alone is insufficient to determine what is public:
+      // source rights, locale/revision eligibility and tag filters may change
+      // independently. Drift invalidates this stream on all read tables.
+      .customSelect(
+        'SELECT count(*) AS catalog_watch FROM content_items',
+        readsFrom: {
+          _database.contentItems,
+          _database.contentTranslations,
+          _database.contentSources,
+          _database.contentItemSources,
+          _database.contentItemTags,
+          _database.tags,
+        },
+      )
+      .watch()
+      .asyncMap((_) => getPublished(locale: locale, filter: filter));
 
   @override
   Future<List<LocalizedContent>> getPublished({
@@ -44,6 +58,24 @@ class DriftCatalogRepository implements CatalogRepository {
     CatalogFilter filter = const CatalogFilter(),
     int limit = 20,
     int offset = 0,
+  }) => _database.transaction(
+    () => _getPage(
+      locale: locale,
+      query: query,
+      filter: filter,
+      limit: limit,
+      offset: offset,
+    ),
+  );
+
+  // Eligibility selection, translations and tags must share one read snapshot.
+  // An import cannot interleave between the public-ID query and hydration.
+  Future<CatalogPage> _getPage({
+    required LocaleCode locale,
+    required String query,
+    required CatalogFilter filter,
+    required int limit,
+    required int offset,
   }) async {
     assert(limit > 0 && offset >= 0);
     final candidates = LocaleCode.fallbackChain(
@@ -55,7 +87,7 @@ class DriftCatalogRepository implements CatalogRepository {
     final placeholders = List.filled(candidates.length, '?').join(',');
     final where = <String>[
       "c.editorial_status = 'published'",
-      'EXISTS (SELECT 1 FROM content_item_sources cis JOIN content_sources s ON s.id=cis.source_id WHERE cis.content_id=c.id AND s.rights_status=\'publishable\' AND trim(s.license_type) <> \'\')',
+      'EXISTS (SELECT 1 FROM content_item_sources cis JOIN content_sources s ON s.id=cis.source_id WHERE cis.content_id=c.id AND s.rights_status=\'publishable\' AND trim(s.license_type, ${db.catalogTranslationWhitespaceSql}) <> \'\')',
     ];
     if (filter.type != null) {
       where.add('c.type = ?');
@@ -175,7 +207,16 @@ class DriftCatalogRepository implements CatalogRepository {
   Future<CatalogDetail?> getPublishedDetailById(
     String id, {
     required LocaleCode locale,
-  }) async {
+  }) => _database.transaction(
+    () => _getPublishedDetailById(id, locale),
+  );
+
+  // Read public eligibility, content, tag labels and source attribution from
+  // the same committed snapshot, rather than mixing revisions during import.
+  Future<CatalogDetail?> _getPublishedDetailById(
+    String id,
+    LocaleCode locale,
+  ) async {
     if (!await _isPublic(id, locale)) return null;
     final content = (await _load([id], locale)).firstOrNull;
     if (content == null) return null;
@@ -211,7 +252,7 @@ class DriftCatalogRepository implements CatalogRepository {
         .get();
     final sources = await _database
         .customSelect(
-          'SELECT s.* FROM content_item_sources ct JOIN content_sources s ON s.id=ct.source_id WHERE ct.content_id=? AND s.rights_status=\'publishable\' AND trim(s.license_type) <> \'\'',
+          'SELECT s.* FROM content_item_sources ct JOIN content_sources s ON s.id=ct.source_id WHERE ct.content_id=? AND s.rights_status=\'publishable\' AND trim(s.license_type, ${db.catalogTranslationWhitespaceSql}) <> \'\'',
           variables: [Variable.withString(id)],
         )
         .get();
@@ -263,7 +304,7 @@ class DriftCatalogRepository implements CatalogRepository {
               JOIN content_sources s ON s.id = cis.source_id
               WHERE cis.content_id = c.id
                 AND s.rights_status = 'publishable'
-                AND trim(s.license_type) <> ''
+                AND trim(s.license_type, ${db.catalogTranslationWhitespaceSql}) <> ''
             )
           LIMIT 1''',
           variables: [

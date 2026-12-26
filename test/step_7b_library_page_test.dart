@@ -150,7 +150,8 @@ void main() {
     addTearDown(library.dispose);
 
     await _pumpLibrary(tester, library: library, catalog: catalog);
-    library.emit([_saved('a', 1), _saved('b', 2)]);
+    final opened = _saved('b', 2);
+    library.emit([_saved('a', 1), opened]);
     await _flush(tester);
 
     await tester.enterText(find.byType(TextField).first, 'Title b');
@@ -170,6 +171,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(library.detailUpdateCalls, 1);
     expect(library.lastNote, 'Personal reminder');
+    expect(library.detailsExpected, same(opened));
   });
 
   testWidgets('unavailable content preserves editable archive details', (
@@ -239,6 +241,7 @@ void main() {
     await tester.tap(find.text('Confirm'));
     await tester.pumpAndSettle();
     expect(library.removedIds, ['missing']);
+    expect(library.removeExpected?.contentId, 'missing');
     semantics.dispose();
   });
 
@@ -283,6 +286,267 @@ void main() {
     await _flush(tester);
     expect(find.text('Title a'), findsOneWidget);
     expect(find.text('Sunset checklist'), findsOneWidget);
+  });
+
+  testWidgets('failed item save is visible within editor and preserves input', (tester) async {
+    final library = _FakeLibraryRepository()..failDetail = true;
+    final catalog = _FakeCatalogRepository();
+    addTearDown(library.dispose);
+    await _pumpLibrary(tester, library: library, catalog: catalog);
+    library.emit([_saved('a', 1)]);
+    await _flush(tester);
+    await tester.tap(find.byTooltip('Edit Title a'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'retained reminder');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog);
+    expect(find.descendant(of: dialog, matching: find.text('The change could not be saved. Try again.')), findsOneWidget);
+    expect(find.descendant(of: dialog, matching: find.text('retained reminder')), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save')).onPressed, isNotNull);
+    expect(library.detailUpdateCalls, 1);
+    library.failDetail = false;
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(dialog, findsNothing);
+    expect(library.detailUpdateCalls, 2);
+    expect(library.lastNote, 'retained reminder');
+  });
+
+  testWidgets('failed collection create is visible in name dialog and preserves name', (tester) async {
+    final library = _FakeLibraryRepository()..failCollection = true;
+    final catalog = _FakeCatalogRepository();
+    addTearDown(library.dispose);
+    await _pumpLibrary(tester, library: library, catalog: catalog);
+    library.emit(const []);
+    await _flush(tester);
+    await tester.tap(find.text('Manage collections'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New collection'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'Street');
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
+    final dialog = find.byType(AlertDialog).last;
+    expect(find.descendant(of: dialog, matching: find.text('The change could not be saved. Try again.')), findsOneWidget);
+    expect(find.descendant(of: dialog, matching: find.text('Street')), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save').last).onPressed, isNotNull);
+    expect(library.collectionWriteCalls, 1);
+    library.failCollection = false;
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Save'), findsNothing);
+    expect(library.collectionWriteCalls, 2);
+  });
+
+  testWidgets('collection error keeps last loaded archive visible and read only', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final library = _FakeLibraryRepository();
+    final catalog = _FakeCatalogRepository();
+    addTearDown(library.dispose);
+    await _pumpLibrary(tester, library: library, catalog: catalog);
+    library.emit([_saved('a', 1, note: 'Last valid note', collectionId: 'portraits')]);
+    library.emitCollections([_collection('portraits', 'Portraits')]);
+    await _flush(tester);
+    library.emitCollectionError();
+    await _flush(tester);
+    expect(find.text('Library unavailable'), findsOneWidget);
+    expect(find.text('Title a'), findsOneWidget);
+    expect(find.text('Last valid note'), findsOneWidget);
+    final edit = find.widgetWithIcon(IconButton, Icons.edit_outlined);
+    expect(tester.widget<IconButton>(edit).onPressed, isNull);
+    final manage = find.ancestor(of: find.text('Manage collections'), matching: find.byWidgetPredicate((w) => w is OutlinedButton));
+    expect(tester.widget<OutlinedButton>(manage).onPressed, isNull);
+    await tester.tap(find.text('Title a'));
+    await tester.pump();
+    expect(find.text('detail:a'), findsNothing);
+    final retry = find.widgetWithText(FilledButton, 'Try again');
+    expect(library.collectionListenCount, 1);
+    expect(tester.widget<FilledButton>(retry).onPressed, isNotNull);
+    await tester.ensureVisible(retry);
+    await tester.pump();
+    expect(retry.hitTestable(), findsOneWidget);
+    await tester.tap(retry.hitTestable());
+    // Broadcast streams drop emissions when there are no listeners. Wait
+    // for the actual fresh subscription (not an arbitrary elapsed delay).
+    expect(library.collectionCancelCount, 1,
+        reason: 'Retry must actually cancel the failed stream synchronously');
+    // Dart sync broadcast cancel completes on the cached root-zone future;
+    // pump alone advances the fake widget zone, not its real microtasks.
+    for (var frame = 0; frame < 10 && library.collectionListenCount < 2; frame++) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(Duration.zero);
+      });
+      await tester.pump();
+    }
+    expect(library.collectionListenCount, 2,
+        reason: 'Retry must actually reattach the failed collection stream');
+    expect(find.text('Library unavailable'), findsOneWidget,
+        reason: 'Resubscribing alone must not clear the read failure');
+    library.emitCollections([_collection('portraits', 'Portraits')]);
+    await _flush(tester);
+    expect(find.text('Library unavailable'), findsNothing);
+    expect(tester.widget<IconButton>(edit).onPressed, isNotNull);
+  });
+
+  testWidgets('catalog retry retains old snapshot until fresh data succeeds', (tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final library = _FakeLibraryRepository();
+    final catalog = _FakeCatalogRepository();
+    addTearDown(library.dispose);
+    await _pumpLibrary(tester, library: library, catalog: catalog);
+    library.emit([_saved('a', 1, note: 'Previous note')]);
+    await _flush(tester);
+    catalog.failuresRemaining = 1;
+    library.emit([_saved('a', 2, note: 'Updated note')]);
+    await _flush(tester);
+    expect(find.text('Library unavailable'), findsOneWidget);
+    expect(find.text('Previous note'), findsOneWidget);
+    expect(find.text('Updated note'), findsNothing);
+    final edit = find.widgetWithIcon(IconButton, Icons.edit_outlined);
+    expect(tester.widget<IconButton>(edit).onPressed, isNull);
+    final pendingRead = Completer<void>();
+    catalog.pendingRead = pendingRead;
+    await tester.tap(find.text('Try again'));
+    await _flush(tester);
+    expect(find.text('Previous note'), findsOneWidget);
+    expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Try again')).onPressed, isNull);
+    pendingRead.complete();
+    await _flush(tester);
+    expect(find.text('Library unavailable'), findsNothing);
+    expect(find.text('Previous note'), findsNothing);
+    expect(find.text('Updated note'), findsOneWidget);
+    expect(tester.widget<IconButton>(edit).onPressed, isNotNull);
+  });
+
+  for (final removed in [false, true]) {
+    testWidgets('stale editor after recovery cannot write (removed: $removed)', (tester) async {
+      final library = _FakeLibraryRepository();
+      final catalog = _FakeCatalogRepository();
+      addTearDown(library.dispose);
+      await _pumpLibrary(tester, library: library, catalog: catalog);
+      library.emit([_saved('a', 1, note: 'Original')]);
+      library.emitCollections([_collection('portraits', 'Portraits')]);
+      await _flush(tester);
+      await tester.tap(find.byTooltip('Edit Title a'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Unsaved input');
+      final save = find.widgetWithText(FilledButton, 'Save');
+      final remove = find.widgetWithText(TextButton, 'Remove');
+      final oldSave = tester.widget<FilledButton>(save).onPressed!;
+      final oldRemove = tester.widget<TextButton>(remove).onPressed!;
+      library.emitCollectionError();
+      await _flush(tester);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      library.emit(removed ? const [] : [_saved('a', 2, note: 'New external note')]);
+      library.emitCollections([_collection('portraits', 'Portraits')]);
+      await _flush(tester);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      expect(tester.widget<TextButton>(remove).onPressed, isNull);
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('Try loading your saved content again.')), findsOneWidget);
+      expect(find.text('Unsaved input'), findsOneWidget);
+      // Even a callback captured before the failure must not write.
+      oldSave(); oldRemove();
+      await _flush(tester);
+      expect(library.detailUpdateCalls, 0);
+      expect(library.removedIds, isEmpty);
+    });
+  }
+
+  for (final removed in [false, true]) {
+    testWidgets('stale collection rename is blocked after recovery (removed: $removed)', (tester) async {
+      final library = _FakeLibraryRepository();
+      final catalog = _FakeCatalogRepository();
+      addTearDown(library.dispose);
+      await _pumpLibrary(tester, library: library, catalog: catalog);
+      library.emit(const []);
+      library.emitCollections([_collection('portrait', 'Original')]);
+      await _flush(tester);
+      await tester.tap(find.text('Manage collections'));
+      await tester.pumpAndSettle();
+      final rename = find.widgetWithIcon(IconButton, Icons.edit_outlined);
+      final delete = find.widgetWithIcon(IconButton, Icons.delete_outline);
+      final oldRename = tester.widget<IconButton>(rename).onPressed!;
+      final oldDelete = tester.widget<IconButton>(delete).onPressed!;
+      await tester.tap(rename);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).last, 'Unsaved name');
+      final save = find.widgetWithText(FilledButton, 'Save').last;
+      final oldSave = tester.widget<FilledButton>(save).onPressed!;
+      library.emitCollectionError();
+      await _flush(tester);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      library.emitCollections(removed ? const [] : [_collection('portrait', 'External edit')]);
+      await _flush(tester);
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      expect(find.descendant(of: find.byType(AlertDialog).last, matching: find.text('Try loading your saved content again.')), findsOneWidget);
+      expect(find.text('Unsaved name'), findsOneWidget);
+      oldSave();
+      await _flush(tester);
+      expect(library.renameCalls, 0);
+      await tester.tap(find.text('Cancel').last);
+      await tester.pumpAndSettle();
+      oldRename(); oldDelete();
+      await _flush(tester);
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(library.renameCalls, 0);
+      expect(library.deleteCalls, 0);
+    });
+  }
+
+  testWidgets('delete confirmation rechecks collection identity after recovery', (tester) async {
+    final library = _FakeLibraryRepository();
+    final catalog = _FakeCatalogRepository();
+    addTearDown(library.dispose);
+    await _pumpLibrary(tester, library: library, catalog: catalog);
+    library.emit(const []);
+    library.emitCollections([_collection('portrait', 'Original')]);
+    await _flush(tester);
+    await tester.tap(find.text('Manage collections'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete collection'));
+    await tester.pumpAndSettle();
+    library.emitCollectionError();
+    await _flush(tester);
+    library.emitCollections([_collection('portrait', 'External edit')]);
+    await _flush(tester);
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(library.deleteCalls, 0);
+    expect(find.text('External edit'), findsOneWidget);
+    expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('The change could not be saved. Try again.')), findsOneWidget);
+  });
+
+  testWidgets('collection dialogs pass the opened identity to the writer',
+      (tester) async {
+    final library = _FakeLibraryRepository();
+    final catalog = _FakeCatalogRepository();
+    addTearDown(library.dispose);
+    final opened = _collection('portrait', 'Original');
+    await _pumpLibrary(tester, library: library, catalog: catalog);
+    library.emit(const []);
+    library.emitCollections([opened]);
+    await _flush(tester);
+    await tester.tap(find.text('Manage collections'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Rename collection'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'Renamed');
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
+    expect(library.renameCalls, 1);
+    expect(library.renameExpected, same(opened.collection));
+
+    await tester.tap(find.byTooltip('Delete collection'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(library.deleteCalls, 1);
+    expect(library.deleteExpected, same(opened.collection));
   });
 
   testWidgets('disables collection submission while its write is pending', (
@@ -330,8 +594,8 @@ Future<void> _pumpLibrary(
         builder: (context, state) => const Scaffold(body: LibraryPage()),
       ),
       GoRoute(
-        path: '/explore/content/:contentId',
-        name: AppRoutes.exploreContentName,
+        path: '/library/content/:contentId',
+        name: AppRoutes.libraryContentName,
         builder: (context, state) =>
             Text('detail:${state.pathParameters['contentId']}'),
       ),
@@ -469,21 +733,34 @@ class _FakeCatalogRepository implements CatalogRepository {
 
 class _FakeLibraryRepository implements LibraryRepository {
   final _savedItems = StreamController<List<SavedItem>>.broadcast(sync: true);
-  final _collections = StreamController<List<CollectionWithCount>>.broadcast(
+  int collectionListenCount = 0;
+  int collectionCancelCount = 0;
+  late final _collections = StreamController<List<CollectionWithCount>>.broadcast(
     sync: true,
+    onListen: () { collectionListenCount++; },
+    onCancel: () { collectionCancelCount++; },
   );
   int detailUpdateCalls = 0;
+  SavedItem? detailsExpected;
+  bool failDetail = false;
+  bool failCollection = false;
   String? lastNote;
   String? lastContentId;
   SavedItemStatus? lastStatus;
   String? lastCollectionId;
   final removedIds = <String>[];
+  SavedItem? removeExpected;
   Completer<void>? collectionWrite;
   int collectionWriteCalls = 0;
+  int renameCalls = 0;
+  int deleteCalls = 0;
+  Collection? renameExpected;
+  Collection? deleteExpected;
 
   void emit(List<SavedItem> items) => _savedItems.add(items);
   void emitCollections(List<CollectionWithCount> items) =>
       _collections.add(items);
+  void emitCollectionError() => _collections.addError(StateError("collection stream failed"));
 
   Future<void> dispose() async {
     await _savedItems.close();
@@ -507,8 +784,9 @@ class _FakeLibraryRepository implements LibraryRepository {
       throw UnsupportedError('not used');
 
   @override
-  Future<void> remove(String contentId) async {
+  Future<void> remove(String contentId, {SavedItem? expected}) async {
     removedIds.add(contentId);
+    removeExpected = expected;
   }
 
   @override
@@ -518,6 +796,7 @@ class _FakeLibraryRepository implements LibraryRepository {
   Future<Collection> createCollection(String name) async {
     collectionWriteCalls += 1;
     await collectionWrite?.future;
+    if (failCollection) throw StateError("collection write failed");
     return Collection(
       id: 'collection',
       name: name,
@@ -527,10 +806,16 @@ class _FakeLibraryRepository implements LibraryRepository {
   }
 
   @override
-  Future<void> deleteCollection(String id) async {}
+  Future<void> deleteCollection(String id, {Collection? expected}) async {
+    deleteCalls++;
+    deleteExpected = expected;
+  }
 
   @override
-  Future<void> renameCollection(String id, String name) async {}
+  Future<void> renameCollection(String id, String name, {Collection? expected}) async {
+    renameCalls++;
+    renameExpected = expected;
+  }
 
   @override
   Future<void> updateDetails(
@@ -538,8 +823,11 @@ class _FakeLibraryRepository implements LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   }) async {
     detailUpdateCalls += 1;
+    detailsExpected = expected;
+    if (failDetail) throw StateError("detail write failed");
     lastNote = note;
     lastContentId = contentId;
     lastStatus = status;

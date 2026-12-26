@@ -57,16 +57,7 @@ class _LibraryPageState extends State<LibraryPage> {
   void _onChanged() {
     if (!mounted) return;
     setState(() {});
-    if (_controller?.mutationError != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted || _controller?.mutationError == null) return;
-        final l10n = AppLocalizations.of(context)!;
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(l10n.libraryMutationError)));
-        _controller?.clearMutationError();
-      });
-    }
+
   }
 
   @override
@@ -76,10 +67,12 @@ class _LibraryPageState extends State<LibraryPage> {
     return SafeArea(
       top: false,
       child:
-          controller == null || (controller.isLoading && !controller.hasLoaded)
+          controller == null
           ? _CenteredStatus(label: l10n.libraryLoading)
-          : controller.error != null
-          ? _LibraryError(onRetry: controller.retry)
+          : controller.error != null && !controller.hasLoaded
+          ? _LibraryError(onRetry: controller.retry, busy: controller.isRetrying)
+          : controller.isLoading && !controller.hasLoaded
+          ? _CenteredStatus(label: l10n.libraryLoading)
           : CustomScrollView(
               key: const ValueKey('library-list'),
               slivers: [
@@ -100,8 +93,9 @@ class _LibraryPageState extends State<LibraryPage> {
                         _LibraryControls(
                           controller: controller,
                           searchController: _searchController,
-                          onManageCollections: () =>
-                              _showCollectionManager(context, controller),
+                          onManageCollections: controller.canMutate && !controller.isLoading
+                              ? () => _showCollectionManager(context, controller)
+                              : null,
                         ),
                       ],
                     ),
@@ -109,7 +103,9 @@ class _LibraryPageState extends State<LibraryPage> {
                 ),
                 // Refresh the results without disposing the active search
                 // field. Do not expose stale rows while I/O is pending.
-                if (controller.isLoading)
+                if (controller.error != null)
+                  SliverToBoxAdapter(child: _LibraryError(onRetry: controller.retry, busy: controller.isRetrying)),
+                if (controller.isLoading && controller.error == null)
                   SliverToBoxAdapter(
                     child: _CenteredStatus(label: l10n.libraryLoading),
                   )
@@ -171,11 +167,10 @@ class _LibraryPageState extends State<LibraryPage> {
                         busy: controller.isBusy(
                           controller.entries[index].savedItem.contentId,
                         ),
-                        onEdit: () => _showItemEditor(
-                          context,
-                          controller,
-                          controller.entries[index],
-                        ),
+                        canOpen: controller.canMutate && !controller.isLoading,
+                        onEdit: controller.canMutate && !controller.isLoading
+                            ? () => _showItemEditor(context, controller, controller.entries[index])
+                            : null,
                       ),
                     ),
                   ),
@@ -203,7 +198,7 @@ class _LibraryControls extends StatelessWidget {
 
   final LibraryController controller;
   final TextEditingController searchController;
-  final VoidCallback onManageCollections;
+  final VoidCallback? onManageCollections;
 
   @override
   Widget build(BuildContext context) {
@@ -285,12 +280,14 @@ class _LibraryCard extends StatelessWidget {
     required this.collectionName,
     required this.busy,
     required this.onEdit,
+    required this.canOpen,
   });
 
   final LibraryEntry entry;
   final String? collectionName;
   final bool busy;
-  final VoidCallback onEdit;
+  final VoidCallback? onEdit;
+  final bool canOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -301,7 +298,7 @@ class _LibraryCard extends StatelessWidget {
     final summary =
         content?.translation.summary ?? l10n.libraryContentUnavailableDescription;
     final semanticsParts = <String>[
-      if (content != null)
+      if (content != null && canOpen)
         l10n.libraryCardSemantics(title)
       else ...[
         title,
@@ -313,7 +310,7 @@ class _LibraryCard extends StatelessWidget {
         '${l10n.libraryCollectionLabel}: $collectionName',
     ];
     final contentBody = Semantics(
-      button: content != null,
+      button: content != null && canOpen,
       label: semanticsParts.join('. '),
       excludeSemantics: true,
       child: Column(
@@ -346,13 +343,14 @@ class _LibraryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: content == null
+              child: content == null || !canOpen
                   ? contentBody
                   : InkWell(
-                      onTap: () => context.goNamed(
-                        AppRoutes.exploreContentName,
-                        pathParameters: {'contentId': content.item.id},
-                      ),
+                      onTap: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        context.pushNamed(AppRoutes.libraryContentName,
+                          pathParameters: {'contentId': content.item.id});
+                      },
                       child: contentBody,
                     ),
             ),
@@ -389,10 +387,17 @@ Future<void> _showItemEditor(
   var status = entry.savedItem.status;
   var collectionId = entry.savedItem.collectionId;
   var saving = false;
+  var failed = false;
+  bool rowCurrent() => controller.isCurrentItem(entry.savedItem);
+  bool choiceCurrent() => controller.isCurrentCollectionChoice(collectionId, entry.savedItem);
+  bool canEdit() => controller.canMutate && !controller.isLoading && rowCurrent();
+  bool canSave() => canEdit() && choiceCurrent();
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
-      builder: (context, setDialogState) => AlertDialog(
+      builder: (context, setDialogState) => AnimatedBuilder(
+        animation: controller,
+        builder: (context, _) => AlertDialog(
         title: Text(l10n.libraryEditItem(title)),
         content: SingleChildScrollView(
           child: Column(
@@ -408,7 +413,7 @@ Future<void> _showItemEditor(
                       child: Text(_statusLabel(l10n, value)),
                     ),
                 ],
-                onChanged: (value) =>
+                onChanged: saving || !canEdit() ? null : (value) =>
                     setDialogState(() => status = value ?? status),
               ),
               const SizedBox(height: FrameLabSpacing.medium),
@@ -422,18 +427,21 @@ Future<void> _showItemEditor(
                     value: null,
                     child: Text(l10n.libraryNoCollection),
                   ),
+                  if (collectionId != null && !controller.collections.any((value) => value.collection.id == collectionId))
+                    DropdownMenuItem(value: collectionId, enabled: false, child: Text(l10n.libraryContentUnavailableTitle)),
                   for (final value in controller.collections)
                     DropdownMenuItem(
                       value: value.collection.id,
                       child: Text(value.collection.name),
                     ),
                 ],
-                onChanged: (value) =>
+                onChanged: saving || !canEdit() ? null : (value) =>
                     setDialogState(() => collectionId = value),
               ),
               const SizedBox(height: FrameLabSpacing.medium),
               TextFormField(
                 initialValue: note,
+                enabled: !saving && canEdit(),
                 maxLines: 4,
                 decoration: InputDecoration(labelText: l10n.libraryNoteLabel),
                 onChanged: (value) => note = value,
@@ -442,46 +450,54 @@ Future<void> _showItemEditor(
           ),
         ),
         actions: [
+          if (!canEdit() || !choiceCurrent())
+            Semantics(liveRegion: true, child: Text(l10n.libraryErrorDescription)),
+          if (failed) const _MutationFailure(),
           TextButton(
-            onPressed: () async {
-              final confirmed = await _confirm(
-                context,
-                title: l10n.libraryRemoveTitle,
-                message: l10n.libraryRemoveMessage,
+            onPressed: saving || !canEdit() ? null : () async {
+              if (saving || !canEdit()) return;
+              setDialogState(() { saving = true; failed = false; });
+              final confirmed = await _confirm(context, title: l10n.libraryRemoveTitle, message: l10n.libraryRemoveMessage);
+              if (!dialogContext.mounted) return;
+              if (!confirmed || !canEdit()) { setDialogState(() => saving = false); return; }
+              final removed = await controller.remove(
+                entry.savedItem.contentId,
+                expected: entry.savedItem,
               );
-              if (confirmed &&
-                  await controller.remove(entry.savedItem.contentId) &&
-                  dialogContext.mounted) {
-                Navigator.pop(dialogContext);
-              }
+              if (!dialogContext.mounted) return;
+              if (removed) { Navigator.pop(dialogContext); }
+              else { setDialogState(() { saving = false; failed = true; }); }
             },
             child: Text(l10n.libraryRemoveAction),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
+            onPressed: saving ? null : () => Navigator.pop(dialogContext),
             child: Text(l10n.libraryCancel),
           ),
           FilledButton(
-            onPressed: saving
+            onPressed: saving || !canSave()
                 ? null
                 : () async {
-                    setDialogState(() => saving = true);
+                    if (saving || !canSave()) return;
+                    setDialogState(() { saving = true; failed = false; });
                     final contentId = entry.savedItem.contentId;
                     final saved = await controller.updateDetails(
                       contentId,
                       note: note,
                       status: status,
                       collectionId: collectionId,
+                      expected: entry.savedItem,
                     );
                     if (saved && dialogContext.mounted) {
                       Navigator.pop(dialogContext);
                     } else if (dialogContext.mounted) {
-                      setDialogState(() => saving = false);
+                      setDialogState(() { saving = false; failed = true; });
                     }
                   },
             child: Text(l10n.librarySaveChanges),
           ),
         ],
+      ),
       ),
     ),
   );
@@ -490,7 +506,9 @@ Future<void> _showItemEditor(
 Future<void> _showCollectionManager(
   BuildContext context,
   LibraryController controller,
-) => showDialog<void>(
+) {
+  controller.clearMutationError();
+  return showDialog<void>(
   context: context,
   builder: (dialogContext) => AnimatedBuilder(
     animation: controller,
@@ -518,36 +536,36 @@ Future<void> _showCollectionManager(
                           children: [
                             IconButton(
                               tooltip: l10n.libraryRenameCollection,
-                              onPressed: controller.isCollectionBusy
+                              onPressed: !controller.canModifyCollection(value.collection)
                                   ? null
-                                  : () => _collectionNameDialog(
-                                      context,
-                                      initialName: value.collection.name,
-                                      title: l10n.libraryRenameCollection,
-                                      action: (name) =>
-                                          controller.renameCollection(
-                                            value.collection.id,
-                                            name,
-                                          ),
-                                    ),
+                                  : () {
+                                      if (!controller.canModifyCollection(value.collection)) return;
+                                      _collectionNameDialog(
+                                        context,
+                                        controller: controller,
+                                        initialName: value.collection.name,
+                                        expectedCollection: value.collection,
+                                        title: l10n.libraryRenameCollection,
+                                        action: (name) => controller.renameCollection(value.collection.id, name, expected: value.collection),
+                                      );
+                                    },
                               icon: const Icon(Icons.edit_outlined),
                             ),
                             IconButton(
                               tooltip: l10n.libraryDeleteCollection,
-                              onPressed: controller.isCollectionBusy
+                              onPressed: !controller.canModifyCollection(value.collection)
                                   ? null
                                   : () async {
-                                      if (await _confirm(
-                                            context,
-                                            title: l10n.libraryDeleteCollection,
-                                            message: l10n
-                                                .libraryDeleteCollectionMessage,
-                                          ) &&
-                                          context.mounted) {
-                                        await controller.deleteCollection(
-                                          value.collection.id,
-                                        );
+                                      if (!controller.canModifyCollection(value.collection)) return;
+                                      final confirmed = await _confirm(context,
+                                        title: l10n.libraryDeleteCollection,
+                                        message: l10n.libraryDeleteCollectionMessage);
+                                      if (!confirmed || !dialogContext.mounted) return;
+                                      if (!controller.canModifyCollection(value.collection)) {
+                                        controller.reportStaleCollection();
+                                        return;
                                       }
+                                      await controller.deleteCollection(value.collection.id, expected: value.collection);
                                     },
                               icon: const Icon(Icons.delete_outline),
                             ),
@@ -559,16 +577,18 @@ Future<void> _showCollectionManager(
           ),
         ),
         actions: [
+          if (controller.mutationError != null) const _MutationFailure(),
           if (controller.isCollectionBusy)
             const SizedBox.square(
               dimension: 24,
               child: CircularProgressIndicator(strokeWidth: 2),
             ),
           TextButton.icon(
-            onPressed: controller.isCollectionBusy
+            onPressed: controller.isCollectionBusy || !controller.canMutate || controller.isLoading
                 ? null
                 : () => _collectionNameDialog(
                     context,
+                    controller: controller,
                     title: l10n.libraryCreateCollection,
                     action: controller.createCollection,
                   ),
@@ -584,44 +604,55 @@ Future<void> _showCollectionManager(
     },
   ),
 );
+}
 
 Future<void> _collectionNameDialog(
   BuildContext context, {
   String initialName = '',
+  required LibraryController controller,
+  Collection? expectedCollection,
   required String title,
   required Future<bool> Function(String name) action,
 }) async {
   final l10n = AppLocalizations.of(context)!;
   var name = initialName;
   var saving = false;
+  var failed = false;
+  bool canSubmit() => controller.canMutate && !controller.isLoading &&
+      !controller.isCollectionBusy && (expectedCollection == null ||
+      controller.isCurrentCollection(expectedCollection));
   await showDialog<void>(
     context: context,
     builder: (dialogContext) => StatefulBuilder(
       builder: (context, setDialogState) {
-        return AlertDialog(
+        return AnimatedBuilder(animation: controller, builder: (context, _) => AlertDialog(
           title: Text(title),
           content: TextFormField(
             initialValue: initialName,
             autofocus: true,
+            enabled: !saving && canSubmit(),
             decoration: InputDecoration(labelText: l10n.libraryCollectionName),
             onChanged: (value) => name = value,
           ),
           actions: [
+            if (!saving && !canSubmit())
+              Semantics(liveRegion: true, child: Text(l10n.libraryErrorDescription)),
+            if (failed) const _MutationFailure(),
             TextButton(
               onPressed: saving ? null : () => Navigator.pop(dialogContext),
               child: Text(l10n.libraryCancel),
             ),
             FilledButton(
-              onPressed: saving
+              onPressed: saving || !canSubmit()
                   ? null
                   : () async {
-                      if (name.trim().isEmpty) return;
-                      setDialogState(() => saving = true);
+                      if (saving || !canSubmit() || name.trim().isEmpty) return;
+                      setDialogState(() { saving = true; failed = false; });
                       final saved = await action(name);
                       if (saved && dialogContext.mounted) {
                         Navigator.pop(dialogContext);
                       } else if (dialogContext.mounted) {
-                        setDialogState(() => saving = false);
+                        setDialogState(() { saving = false; failed = true; });
                       }
                     },
               child: saving
@@ -632,7 +663,7 @@ Future<void> _collectionNameDialog(
                   : Text(l10n.librarySaveChanges),
             ),
           ],
-        );
+        ));
       },
     ),
   );
@@ -685,9 +716,20 @@ class _CenteredStatus extends StatelessWidget {
   );
 }
 
+class _MutationFailure extends StatelessWidget {
+  const _MutationFailure();
+  @override
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: Text(AppLocalizations.of(context)!.libraryMutationError,
+      style: TextStyle(color: Theme.of(context).colorScheme.error)),
+  );
+}
+
 class _LibraryError extends StatelessWidget {
-  const _LibraryError({required this.onRetry});
+  const _LibraryError({required this.onRetry, required this.busy});
   final VoidCallback onRetry;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
@@ -698,14 +740,16 @@ class _LibraryError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
+            Semantics(liveRegion: true, child: Text(
               l10n.libraryErrorTitle,
               style: Theme.of(context).textTheme.titleLarge,
-            ),
+            )),
             const SizedBox(height: FrameLabSpacing.small),
             Text(l10n.libraryErrorDescription, textAlign: TextAlign.center),
             const SizedBox(height: FrameLabSpacing.medium),
-            FilledButton(onPressed: onRetry, child: Text(l10n.catalogRetry)),
+            FilledButton(onPressed: busy ? null : onRetry, child: busy
+              ? Row(mainAxisSize: MainAxisSize.min, children: [const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)), const SizedBox(width: 8), Text(l10n.catalogRetry)])
+              : Text(l10n.catalogRetry)),
           ],
         ),
       ),

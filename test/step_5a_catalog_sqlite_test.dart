@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNotNull, isNull;
@@ -10,6 +11,21 @@ import 'package:framelab/features/catalog/domain/catalog_models.dart';
 const _now = 1704067200000;
 
 AppDatabase _db() => AppDatabase(NativeDatabase.memory());
+
+class _ReadSnapshotTrace extends QueryInterceptor {
+  final reads = <QueryExecutor>[];
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+    QueryExecutor executor,
+    String statement,
+    List<Object?> args,
+  ) {
+    reads.add(executor);
+    return super.runSelect(executor, statement, args);
+  }
+}
+
 
 AppDatabase _v2Db() => AppDatabase(
   NativeDatabase.memory(
@@ -878,6 +894,106 @@ void main() {
         await db.close();
       },
     );
+
+    test('excludes whitespace-only source licenses from list, search and detail', () async {
+      final db = _db();
+      addTearDown(db.close);
+      final repo = DriftCatalogRepository(db);
+      const locale = LocaleCode('en');
+      const blank = '\t\u2003\uFEFF\u00A0';
+      expect(blank.trim(), isEmpty);
+      await _publicContent(db, 'blank', title: 'Matching alpha', license: blank);
+      await _publicContent(db, 'mixed', title: 'Matching bravo');
+      await _source(db, 'mixed', sourceId: 'mixed-blank-source', license: blank);
+      await _source(db, 'mixed', sourceId: 'mixed-restricted-source', rights: RightsStatus.restricted);
+      await _publicContent(db, 'valid', title: 'Matching charlie');
+      expect(await _ids(repo), ['mixed', 'valid']);
+      expect((await _ids(repo, query: 'Matching')).toSet(), {'mixed', 'valid'});
+      final page = await repo.getPage(locale: locale, limit: 1);
+      expect(page.items.single.item.id, 'mixed');
+      expect(page.hasMore, isTrue);
+      expect(await repo.getPublishedById('blank', locale: locale), isNull);
+      expect(await repo.getPublishedDetailById('blank', locale: locale), isNull);
+      final mixed = await repo.getPublishedDetailById('mixed', locale: locale);
+      expect(mixed, isNotNull);
+      expect(mixed!.sources.map((s) => s.id), ['source-mixed']);
+      await (db.update(db.contentSources)..where((s) => s.id.equals('source-mixed'))).write(const ContentSourcesCompanion(licenseType: Value(blank)));
+      expect(await _ids(repo), ['valid']);
+      expect(await repo.getPublishedDetailById('mixed', locale: locale), isNull);
+    });
+
+    test('catalog page and detail hydrate inside one read transaction each', () async {
+      final trace = _ReadSnapshotTrace();
+      final db = AppDatabase(NativeDatabase.memory().interceptWith(trace));
+      addTearDown(db.close);
+      final repo = DriftCatalogRepository(db);
+      const locale = LocaleCode('en');
+      await _publicContent(db, 'sync', title: 'Snapshot title');
+      await _tag(db, 'sync', 'snapshot-tag');
+
+      void expectOneSnapshot() {
+        // Trace the real Drift executor, not a fake repository. Eligibility,
+        // rows, tags and attribution cannot be split across executors.
+        expect(trace.reads.length, greaterThan(1));
+        final first = trace.reads.first;
+        expect(first, isA<TransactionExecutor>());
+        expect(trace.reads.every((executor) => identical(executor, first)), isTrue);
+      }
+
+      trace.reads.clear();
+      expect((await repo.getPage(locale: locale)).items.single.item.id, 'sync');
+      expectOneSnapshot();
+
+      trace.reads.clear();
+      final detail = await repo.getPublishedDetailById('sync', locale: locale);
+      expect(detail!.sources.single.id, 'source-sync');
+      expectOneSnapshot();
+    });
+
+    test('watchPublished invalidates on source, translation and tag-only changes', () async {
+      final db = _db();
+      addTearDown(db.close);
+      final repo = DriftCatalogRepository(db);
+      const locale = LocaleCode('en');
+      await _publicContent(db, 'sync', title: 'Original title');
+      await _tag(db, 'sync', 'initial-tag');
+
+      final updates = StreamIterator(repo.watchPublished(locale: locale));
+      addTearDown(updates.cancel);
+      Future<List<LocalizedContent>> nextUpdate() async {
+        expect(await updates.moveNext().timeout(const Duration(seconds: 5)), isTrue);
+        return updates.current;
+      }
+
+      expect((await nextUpdate()).single.translation.title, 'Original title');
+      await (db.update(db.contentTranslations)
+            ..where((row) => row.id.equals('tr-sync-en')))
+          .write(const ContentTranslationsCompanion(title: Value('Revised title')));
+      expect((await nextUpdate()).single.translation.title, 'Revised title');
+
+      await (db.update(db.tags)..where((row) => row.id.equals('tag-initial-tag')))
+          .write(const TagsCompanion(code: Value('revised-tag')));
+      expect((await nextUpdate()).single.tags.single.code, 'revised-tag');
+
+      // Revoking only the source must remove the item without touching
+      // content_items, then restoring publishing rights re-admits it.
+      await (db.update(db.contentSources)
+            ..where((row) => row.id.equals('source-sync')))
+          .write(ContentSourcesCompanion(rightsStatus: Value(RightsStatus.restricted.name)));
+      expect(await nextUpdate(), isEmpty);
+      expect(await repo.getPublishedDetailById('sync', locale: locale), isNull);
+
+      await (db.update(db.contentSources)
+            ..where((row) => row.id.equals('source-sync')))
+          .write(ContentSourcesCompanion(rightsStatus: Value(RightsStatus.publishable.name)));
+      expect((await nextUpdate()).single.item.id, 'sync');
+
+      await (db.delete(db.contentItemSources)
+            ..where((row) => row.contentId.equals('sync')))
+          .go();
+      expect(await nextUpdate(), isEmpty);
+      await updates.cancel();
+    });
 
     test('keeps FTS synchronized after translation and tag changes', () async {
       final db = _db();

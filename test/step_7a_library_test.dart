@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:drift/drift.dart' hide isNull;
@@ -148,6 +149,118 @@ void main() {
         expect(await repo.getSavedItems(), hasLength(1));
       },
     );
+
+    test('conditional removal refuses changed and recreated saved rows', () async {
+      final db = _db(null);
+      addTearDown(db.close);
+      await _content(db, 'guarded');
+      final repo = DriftLibraryRepository(db, now: () => DateTime.utc(2024));
+      final first = await repo.save('guarded');
+      await repo.updateNote('guarded', 'keep this note');
+      await expectLater(repo.remove('guarded', expected: first), throwsStateError);
+      final edited = (await repo.getSavedItems()).single;
+      expect(edited.note, 'keep this note');
+      expect(edited.updatedAtUtc, first.updatedAtUtc);
+      await repo.remove('guarded', expected: edited);
+      await expectLater(repo.remove('guarded', expected: edited), throwsStateError);
+      final replacement = await repo.save('guarded');
+      expect(replacement.id, isNot(first.id));
+      await expectLater(repo.remove('guarded', expected: edited), throwsStateError);
+      expect((await repo.getSavedItems()).single.id, replacement.id);
+      await repo.remove('guarded', expected: replacement);
+      expect(await repo.getSavedItems(), isEmpty);
+    });
+
+    test('conditional edit refuses changed, absent and recreated rows', () async {
+      final db = _db(null);
+      addTearDown(db.close);
+      await _content(db, 'edit');
+      final repo = DriftLibraryRepository(db, now: () => DateTime.utc(2024));
+      final collection = await repo.createCollection('Practice');
+      final opened = await repo.save('edit');
+      Future<void> submit(SavedItem expected) => repo.updateDetails(
+        'edit',
+        note: 'draft',
+        status: SavedItemStatus.completed,
+        collectionId: collection.id,
+        expected: expected,
+      );
+      // A newer row can have the same timestamp as the dialog snapshot.
+      await repo.updateNote('edit', 'newer note');
+      final changed = (await repo.getSavedItems()).single;
+      expect(changed.updatedAtUtc, opened.updatedAtUtc);
+      await expectLater(submit(opened), throwsStateError);
+      expect((await repo.getSavedItems()).single.note, 'newer note');
+      expect((await repo.getSavedItems()).single.status, SavedItemStatus.toTry);
+      expect((await repo.getSavedItems()).single.collectionId, isNull);
+      await repo.remove('edit', expected: changed);
+      await expectLater(submit(changed), throwsStateError);
+      final replacement = await repo.save('edit');
+      expect(replacement.id, isNot(opened.id));
+      await expectLater(submit(changed), throwsStateError);
+      expect((await repo.getSavedItems()).single.id, replacement.id);
+      expect((await repo.getSavedItems()).single.note, isNull);
+      await submit(replacement);
+      final saved = (await repo.getSavedItems()).single;
+      expect(saved.id, replacement.id);
+      expect(saved.note, 'draft');
+      expect(saved.status, SavedItemStatus.completed);
+      expect(saved.collectionId, collection.id);
+    });
+
+    test('queued collection writes reject stale snapshots and keep saved items',
+        () async {
+      final db = _db(null);
+      addTearDown(db.close);
+      await _content(db, 'guarded-collection-item');
+      // Keep timestamps identical so name comparison is required, not just
+      // an outdated timestamp check.
+      final repo = DriftLibraryRepository(db, now: () => DateTime.utc(2024));
+      final opened = await repo.createCollection('Original');
+      await repo.save('guarded-collection-item', collectionId: opened.id);
+      await repo.updateNote('guarded-collection-item', 'Keep this note');
+
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      final competing = db.transaction(() async {
+        await (db.update(db.collections)
+              ..where((row) => row.id.equals(opened.id)))
+            .write(const CollectionsCompanion(name: Value('External edit')));
+        entered.complete();
+        await release.future;
+      });
+      await entered.future;
+      final stale = expectLater(
+        repo.renameCollection(opened.id, 'Stale draft', expected: opened),
+        throwsStateError,
+      );
+      release.complete();
+      await competing;
+      await stale;
+      await expectLater(
+        repo.deleteCollection(opened.id, expected: opened),
+        throwsStateError,
+      );
+
+      final edited = (await repo.watchCollections().first).single.collection;
+      expect(edited.name, 'External edit');
+      expect(edited.updatedAtUtc, opened.updatedAtUtc);
+      expect((await repo.getSavedItems()).single.collectionId, opened.id);
+      await repo.renameCollection(edited.id, 'Current edit', expected: edited);
+      final current = (await repo.watchCollections().first).single.collection;
+      expect(current.name, 'Current edit');
+      await repo.deleteCollection(current.id, expected: current);
+      final retained = (await repo.getSavedItems()).single;
+      expect(retained.collectionId, isNull);
+      expect(retained.note, 'Keep this note');
+      expect(await repo.watchCollections().first, isEmpty);
+      await expectLater(
+        repo.deleteCollection(current.id, expected: current),
+        throwsStateError,
+      );
+      await expectLater(repo.renameCollection(current.id, 'Missing'),
+          throwsStateError);
+    });
 
     test('persists saved records after reopening a database', () async {
       final file = File(

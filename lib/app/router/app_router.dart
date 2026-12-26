@@ -34,13 +34,16 @@ final appRouter = GoRouter(
                     : destination == AppDestination.explore
                     ? const CatalogPage()
                     : const IdeasPage(),
-                routes: destination == AppDestination.explore
+                routes: destination == AppDestination.explore || destination == AppDestination.library
                     ? [
                         GoRoute(
                           path: 'content/:contentId',
-                          name: AppRoutes.exploreContentName,
+                          name: destination == AppDestination.explore
+                              ? AppRoutes.exploreContentName
+                              : AppRoutes.libraryContentName,
                           builder: (context, state) => CatalogDetailPage(
                             contentId: state.pathParameters['contentId'],
+                            fallbackDestination: destination,
                           ),
                         ),
                       ]

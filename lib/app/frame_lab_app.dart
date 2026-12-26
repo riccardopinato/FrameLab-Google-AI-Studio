@@ -177,16 +177,20 @@ class _EmptyLibraryRepository implements LibraryRepository {
   Future<Collection> createCollection(String name) =>
       throw UnsupportedError('Library is unavailable');
   @override
-  Future<void> deleteCollection(String id) async {}
+  Future<void> deleteCollection(String id, {Collection? expected}) async {}
   @override
   Future<List<SavedItem>> getSavedItems({
     SavedItemStatus? status,
     String? collectionId,
   }) async => const [];
   @override
-  Future<void> remove(String contentId) async {}
+  Future<void> remove(String contentId, {SavedItem? expected}) async {
+    if (expected != null) {
+      throw StateError('Library is unavailable');
+    }
+  }
   @override
-  Future<void> renameCollection(String id, String name) async {}
+  Future<void> renameCollection(String id, String name, {Collection? expected}) async {}
   @override
   Future<SavedItem> save(String contentId, {String? collectionId}) =>
       throw UnsupportedError('Library is unavailable');
@@ -196,7 +200,12 @@ class _EmptyLibraryRepository implements LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
-  }) async {}
+    SavedItem? expected,
+  }) async {
+    if (expected != null) {
+      throw StateError('Saved item changed before update');
+    }
+  }
 
   @override
   Future<void> updateNote(String contentId, String? note) async {}
