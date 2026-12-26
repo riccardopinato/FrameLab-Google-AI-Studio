@@ -17,6 +17,7 @@ abstract interface class LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   });
   Stream<List<CollectionWithCount>> watchCollections();
   Future<Collection> createCollection(String name);

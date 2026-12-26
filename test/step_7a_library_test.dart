@@ -170,6 +170,43 @@ void main() {
       expect(await repo.getSavedItems(), isEmpty);
     });
 
+    test('conditional edit refuses changed, absent and recreated rows', () async {
+      final db = _db(null);
+      addTearDown(db.close);
+      await _content(db, 'edit');
+      final repo = DriftLibraryRepository(db, now: () => DateTime.utc(2024));
+      final collection = await repo.createCollection('Practice');
+      final opened = await repo.save('edit');
+      Future<void> submit(SavedItem expected) => repo.updateDetails(
+        'edit',
+        note: 'draft',
+        status: SavedItemStatus.completed,
+        collectionId: collection.id,
+        expected: expected,
+      );
+      // A newer row can have the same timestamp as the dialog snapshot.
+      await repo.updateNote('edit', 'newer note');
+      final changed = (await repo.getSavedItems()).single;
+      expect(changed.updatedAtUtc, opened.updatedAtUtc);
+      await expectLater(submit(opened), throwsStateError);
+      expect((await repo.getSavedItems()).single.note, 'newer note');
+      expect((await repo.getSavedItems()).single.status, SavedItemStatus.toTry);
+      expect((await repo.getSavedItems()).single.collectionId, isNull);
+      await repo.remove('edit', expected: changed);
+      await expectLater(submit(changed), throwsStateError);
+      final replacement = await repo.save('edit');
+      expect(replacement.id, isNot(opened.id));
+      await expectLater(submit(changed), throwsStateError);
+      expect((await repo.getSavedItems()).single.id, replacement.id);
+      expect((await repo.getSavedItems()).single.note, isNull);
+      await submit(replacement);
+      final saved = (await repo.getSavedItems()).single;
+      expect(saved.id, replacement.id);
+      expect(saved.note, 'draft');
+      expect(saved.status, SavedItemStatus.completed);
+      expect(saved.collectionId, collection.id);
+    });
+
     test('persists saved records after reopening a database', () async {
       final file = File(
         '${Directory.systemTemp.path}/framelab-library-${DateTime.now().microsecondsSinceEpoch}.sqlite',

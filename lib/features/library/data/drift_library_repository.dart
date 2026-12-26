@@ -107,11 +107,41 @@ class DriftLibraryRepository implements LibraryRepository {
         }
       });
 
-  Future<void> _update(String contentId, db.SavedItemsCompanion values) =>
-      (_database.update(_database.savedItems)
+  Future<void> _update(
+    String contentId,
+    db.SavedItemsCompanion values, {
+    SavedItem? expected,
+  }) async {
+    if (expected == null) {
+      await (_database.update(_database.savedItems)
             ..where((row) => row.contentId.equals(contentId)))
-          .write(values)
-          .then((_) {});
+          .write(values);
+      return;
+    }
+    await _database.transaction(() async {
+      final row = await _byContentId(contentId);
+      if (row == null) {
+        throw StateError('Saved item changed before update');
+      }
+      final current = savedItemFromRow(row);
+      if (current.id != expected.id ||
+          current.contentId != expected.contentId ||
+          current.collectionId != expected.collectionId ||
+          current.note != expected.note ||
+          current.status != expected.status ||
+          current.savedAtUtc != expected.savedAtUtc ||
+          current.updatedAtUtc != expected.updatedAtUtc) {
+        throw StateError('Saved item changed before update');
+      }
+      final count = await (_database.update(_database.savedItems)
+            ..where((row) => row.id.equals(current.id) &
+                row.contentId.equals(contentId)))
+          .write(values);
+      if (count != 1) {
+        throw StateError('Saved item changed before update');
+      }
+    });
+  }
 
   @override
   Future<void> updateNote(String contentId, String? note) => _update(
@@ -146,6 +176,7 @@ class DriftLibraryRepository implements LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   }) => _update(
     contentId,
     db.SavedItemsCompanion(
@@ -154,6 +185,7 @@ class DriftLibraryRepository implements LibraryRepository {
       collectionId: Value(collectionId),
       updatedAtUtcMs: Value(_milliseconds(_utcNow)),
     ),
+    expected: expected,
   );
 
   @override

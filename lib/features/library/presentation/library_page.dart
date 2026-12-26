@@ -486,6 +486,7 @@ Future<void> _showItemEditor(
                       note: note,
                       status: status,
                       collectionId: collectionId,
+                      expected: entry.savedItem,
                     );
                     if (saved && dialogContext.mounted) {
                       Navigator.pop(dialogContext);

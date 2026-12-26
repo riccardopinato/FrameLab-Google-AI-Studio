@@ -243,6 +243,7 @@ class LibraryController extends ChangeNotifier {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   }) => _mutate(
     contentId,
     () => _libraryRepository.updateDetails(
@@ -250,6 +251,7 @@ class LibraryController extends ChangeNotifier {
       note: note,
       status: status,
       collectionId: collectionId,
+      expected: expected,
     ),
   );
 
