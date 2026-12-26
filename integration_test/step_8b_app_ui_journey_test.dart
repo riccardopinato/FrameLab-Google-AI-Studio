@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:framelab/app/frame_lab_app.dart';
 import 'package:framelab/app/router/app_router.dart';
+import 'package:framelab/app/router/app_routes.dart';
+import 'package:framelab/app/router/frame_lab_shell.dart';
 import 'package:framelab/core/database/app_database.dart';
 import 'package:framelab/features/editorial/data/bundled_catalog_bootstrap.dart';
 import 'package:framelab/features/library/data/drift_library_repository.dart';
@@ -169,6 +171,12 @@ void registerStep8bAppUiJourney() {
     await _tapVisible(tester, enabledSave);
     await _pumpUntilFound(tester, find.text('Saved'));
 
+    // Explore keeps its existing back destination and shell selection.
+    await _tapVisible(tester, find.byTooltip('Back to catalog'));
+    await _pumpUntilFound(tester, find.text('Explore catalog'));
+    expect(tester.widget<FrameLabShell>(find.byType(FrameLabShell))
+        .navigationShell.currentIndex, AppDestination.explore.index);
+
     // Archive collection CRUD and the atomic personal-item editor.
     await tester.tap(find.text('Library').last);
     await _pumpUntilFound(tester, find.text('Search saved content and notes'));
@@ -264,6 +272,37 @@ void registerStep8bAppUiJourney() {
     await _awaitArchiveTitle(tester, archiveTitle);
     expect(archiveTitle, findsOneWidget);
     debugPrint('STEP8C: archive result verified after query and both filters');
+
+    // Same-branch archive detail push/pop must preserve the live library
+    // page, including its filtered results and scrolled viewport.
+    await _dismissKeyboard(tester);
+    await tester.ensureVisible(archiveTitle.first);
+    await tester.pump();
+    final archiveScrollable = find.descendant(of: archive,
+      matching: find.byType(Scrollable)).first;
+    final scrollBeforeDetail = tester.state<ScrollableState>(archiveScrollable).position.pixels;
+    expect(archiveTitle.first.hitTestable(), findsOneWidget);
+    await tester.tap(archiveTitle.first.hitTestable());
+    await _pumpUntilFound(tester, find.text('Content detail'));
+    await _pumpUntilFound(tester, find.text('Available offline'), detailDiagnostic: true);
+    expect(tester.widget<FrameLabShell>(find.byType(FrameLabShell))
+        .navigationShell.currentIndex, AppDestination.library.index);
+    await _tapVisible(tester, find.byTooltip('Back'));
+    await _pumpUntilFound(tester, archive);
+    await _pumpTransition(tester);
+    expect(tester.widget<FrameLabShell>(find.byType(FrameLabShell))
+        .navigationShell.currentIndex, AppDestination.library.index);
+    expect(tester.widget<TextField>(search).controller!.text, 'Sunset');
+    expect(find.byWidgetPredicate((w) => w is DropdownButton<SavedItemStatus?> &&
+      w.value == SavedItemStatus.completed), findsOneWidget);
+    expect(find.byWidgetPredicate((w) => w is DropdownButton<String?> &&
+      w.value == beforeSearch.collectionId), findsOneWidget);
+    expect(tester.state<ScrollableState>(archiveScrollable).position.pixels,
+      closeTo(scrollBeforeDetail, 1));
+    await _awaitArchiveTitle(tester, archiveTitle);
+    expect(archiveTitle, findsOneWidget);
+    debugPrint('STEP8B: real router archive round-trip preserved query, filters and viewport');
+
 
     // Dropdown selection pops its own route. Wait for it to have given focus
     // back to the archive, then explicitly focus the editable search field.

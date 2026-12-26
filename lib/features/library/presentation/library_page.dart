@@ -346,10 +346,11 @@ class _LibraryCard extends StatelessWidget {
               child: content == null || !canOpen
                   ? contentBody
                   : InkWell(
-                      onTap: () => context.goNamed(
-                        AppRoutes.exploreContentName,
-                        pathParameters: {'contentId': content.item.id},
-                      ),
+                      onTap: () {
+                        FocusManager.instance.primaryFocus?.unfocus();
+                        context.pushNamed(AppRoutes.libraryContentName,
+                          pathParameters: {'contentId': content.item.id});
+                      },
                       child: contentBody,
                     ),
             ),
