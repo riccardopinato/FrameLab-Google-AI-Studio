@@ -146,10 +146,10 @@ class _FakeLibraryRepository implements LibraryRepository {
       throw UnsupportedError('not used');
 
   @override
-  Future<void> deleteCollection(String id) async {}
+  Future<void> deleteCollection(String id, {Collection? expected}) async {}
 
   @override
-  Future<void> renameCollection(String id, String name) async {}
+  Future<void> renameCollection(String id, String name, {Collection? expected}) async {}
 
   @override
   Future<void> updateDetails(

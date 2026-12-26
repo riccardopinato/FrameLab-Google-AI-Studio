@@ -21,6 +21,6 @@ abstract interface class LibraryRepository {
   });
   Stream<List<CollectionWithCount>> watchCollections();
   Future<Collection> createCollection(String name);
-  Future<void> renameCollection(String id, String name);
-  Future<void> deleteCollection(String id);
+  Future<void> renameCollection(String id, String name, {Collection? expected});
+  Future<void> deleteCollection(String id, {Collection? expected});
 }

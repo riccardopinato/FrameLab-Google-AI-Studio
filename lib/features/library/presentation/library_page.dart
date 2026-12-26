@@ -546,7 +546,7 @@ Future<void> _showCollectionManager(
                                         initialName: value.collection.name,
                                         expectedCollection: value.collection,
                                         title: l10n.libraryRenameCollection,
-                                        action: (name) => controller.renameCollection(value.collection.id, name),
+                                        action: (name) => controller.renameCollection(value.collection.id, name, expected: value.collection),
                                       );
                                     },
                               icon: const Icon(Icons.edit_outlined),
@@ -565,7 +565,7 @@ Future<void> _showCollectionManager(
                                         controller.reportStaleCollection();
                                         return;
                                       }
-                                      await controller.deleteCollection(value.collection.id);
+                                      await controller.deleteCollection(value.collection.id, expected: value.collection);
                                     },
                               icon: const Icon(Icons.delete_outline),
                             ),
