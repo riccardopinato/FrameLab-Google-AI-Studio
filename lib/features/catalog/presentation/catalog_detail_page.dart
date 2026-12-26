@@ -211,13 +211,73 @@ class _DetailContent extends StatelessWidget {
   Widget _chip(String label) => Chip(label: Text(label));
 }
 
-class _SaveToggle extends StatelessWidget {
+class _SaveToggle extends StatefulWidget {
   const _SaveToggle({required this.controller});
 
   final SavedItemController controller;
 
   @override
+  State<_SaveToggle> createState() => _SaveToggleState();
+}
+
+class _SaveToggleState extends State<_SaveToggle> {
+  bool _confirming = false;
+
+  Future<void> _toggle() async {
+    final controller = widget.controller;
+    if (_confirming || !controller.canToggle) return;
+    final expected = controller.savedItem;
+    if (expected == null) {
+      await controller.toggle();
+      return;
+    }
+    setState(() => _confirming = true);
+    try {
+      final l10n = AppLocalizations.of(context)!;
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(l10n.libraryRemoveTitle),
+          content: Text(l10n.libraryRemoveMessage),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.libraryCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.libraryRemoveAction),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || confirmed != true) return;
+      final current = controller.savedItem;
+      if (widget.controller != controller ||
+          !controller.canToggle ||
+          current == null ||
+          current.id != expected.id ||
+          current.contentId != expected.contentId ||
+          current.note != expected.note ||
+          current.status != expected.status ||
+          current.collectionId != expected.collectionId ||
+          current.savedAtUtc != expected.savedAtUtc ||
+          current.updatedAtUtc != expected.updatedAtUtc) {
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(content: Text(l10n.libraryErrorDescription)),
+        );
+        return;
+      }
+      await controller.toggle();
+    } finally {
+      if (mounted) setState(() => _confirming = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final controller = widget.controller;
+    final canToggle = controller.canToggle && !_confirming;
     final l10n = AppLocalizations.of(context)!;
     final label = controller.isSaved
         ? l10n.catalogDetailSaved
@@ -228,13 +288,13 @@ class _SaveToggle extends StatelessWidget {
         Semantics(
           label: label,
           button: true,
-          enabled: controller.canToggle,
+          enabled: canToggle,
           excludeSemantics: true,
           child: Tooltip(
             message: label,
             child: OutlinedButton.icon(
               key: const ValueKey('catalog-detail-save-toggle'),
-              onPressed: controller.canToggle ? controller.toggle : null,
+              onPressed: canToggle ? _toggle : null,
               icon: Icon(
                 controller.isSaved ? Icons.bookmark : Icons.bookmark_outline,
               ),

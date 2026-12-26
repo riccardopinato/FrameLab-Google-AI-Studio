@@ -130,18 +130,66 @@ void main() {
     expect(library.removeCalls, 0);
   });
 
-  testWidgets('tapping Saved invokes removal', (tester) async {
+  testWidgets('Saved asks before removing the complete archive entry', (tester) async {
     final library = _FakeLibraryRepository();
     addTearDown(library.dispose);
 
     await _pumpDetail(tester, library: library);
-    library.emit(_savedItem());
+    library.emit(SavedItem(
+      id: 'saved-detail',
+      contentId: 'detail',
+      note: 'Personal archive note',
+      status: SavedItemStatus.completed,
+      collectionId: 'collection',
+      savedAtUtc: DateTime.utc(2026),
+      updatedAtUtc: DateTime.utc(2026),
+    ));
     await tester.pump();
     await tester.tap(find.byKey(_toggleKey));
     await tester.pump();
 
+    final l10n = AppLocalizations.of(tester.element(find.byKey(_toggleKey)))!;
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.libraryRemoveMessage), findsOneWidget);
+    expect(library.removeCalls, 0);
+    await tester.tap(find.text(l10n.libraryCancel));
+    await tester.pumpAndSettle();
+    expect(find.text('Salvato'), findsOneWidget);
+    expect(library.removeCalls, 0);
+    await tester.tap(find.byKey(_toggleKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.libraryRemoveAction));
+    await tester.pumpAndSettle();
+
     expect(library.saveCalls, 0);
     expect(library.removeCalls, 1);
+  });
+
+  testWidgets('Saved rejects a stale confirmation and duplicate tap', (tester) async {
+    final library = _FakeLibraryRepository();
+    addTearDown(library.dispose);
+    await _pumpDetail(tester, library: library);
+    library.emit(_savedItem());
+    await tester.pump();
+    final onPressed = _toggle(tester).onPressed!;
+    final l10n = AppLocalizations.of(tester.element(find.byKey(_toggleKey)))!;
+    onPressed();
+    onPressed();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.libraryRemoveMessage), findsOneWidget);
+    library.emit(SavedItem(
+      id: 'saved-detail',
+      contentId: 'detail',
+      note: 'New personal note',
+      savedAtUtc: DateTime.utc(2026),
+      updatedAtUtc: DateTime.utc(2026),
+    ));
+    await tester.pump();
+    await tester.tap(find.text(l10n.libraryRemoveAction));
+    await tester.pumpAndSettle();
+    expect(library.removeCalls, 0);
+    expect(library.saveCalls, 0);
+    expect(find.text('Salvato'), findsOneWidget);
   });
 
   testWidgets('disables the control while saving and removing', (tester) async {
@@ -167,8 +215,11 @@ void main() {
 
     final remove = Completer<void>();
     library.removeCompleter = remove;
+    final l10n = AppLocalizations.of(tester.element(find.byKey(_toggleKey)))!;
     await tester.tap(find.byKey(_toggleKey));
-    await tester.pump();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.libraryRemoveAction));
+    await tester.pumpAndSettle();
 
     expect(_toggle(tester).onPressed, isNull);
     expect(find.text('Salvato'), findsOneWidget);
