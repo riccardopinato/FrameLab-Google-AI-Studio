@@ -172,10 +172,28 @@ void registerStep8bAppUiJourney() {
     await _pumpUntilFound(tester, find.text('Saved'));
 
     // Explore keeps its existing back destination and shell selection.
-    await _tapVisible(tester, find.byTooltip('Back to catalog'));
-    await _pumpUntilFound(tester, find.text('Explore catalog'));
+    // Wait for the save re-render before using the actual tappable AppBar
+    // action. The prior card tap may also have scrolled the catalog header
+    // outside the viewport, so confirm the active catalog before returning
+    // its scrollable to the top to verify the localized heading.
+    await _pumpTransition(tester);
+    final exploreBack = find.byTooltip('Back to catalog');
+    expect(exploreBack.hitTestable(), findsOneWidget);
+    await tester.tap(exploreBack.hitTestable());
+    await _pumpTransition(tester);
     expect(tester.widget<FrameLabShell>(find.byType(FrameLabShell))
         .navigationShell.currentIndex, AppDestination.explore.index);
+    expect(find.text('Content detail'), findsNothing);
+    final catalog = find.byKey(const ValueKey('catalog-scroll'));
+    await _pumpUntilFound(tester, catalog);
+    final catalogScrollable = find.descendant(
+      of: catalog, matching: find.byType(Scrollable),
+    ).first;
+    final catalogPosition =
+        tester.state<ScrollableState>(catalogScrollable).position;
+    catalogPosition.jumpTo(catalogPosition.minScrollExtent);
+    await tester.pump();
+    await _pumpUntilFound(tester, find.text('Explore catalog'));
 
     // Archive collection CRUD and the atomic personal-item editor.
     await tester.tap(find.text('Library').last);
