@@ -184,7 +184,11 @@ class _EmptyLibraryRepository implements LibraryRepository {
     String? collectionId,
   }) async => const [];
   @override
-  Future<void> remove(String contentId) async {}
+  Future<void> remove(String contentId, {SavedItem? expected}) async {
+    if (expected != null) {
+      throw StateError('Library is unavailable');
+    }
+  }
   @override
   Future<void> renameCollection(String id, String name) async {}
   @override

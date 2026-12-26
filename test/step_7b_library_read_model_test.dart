@@ -273,7 +273,7 @@ class _FakeLibraryRepository implements LibraryRepository {
       throw UnsupportedError('not used');
 
   @override
-  Future<void> remove(String contentId) async {}
+  Future<void> remove(String contentId, {SavedItem? expected}) async {}
 
   @override
   Future<void> assignCollection(String contentId, String? collectionId) async {}

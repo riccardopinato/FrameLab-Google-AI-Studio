@@ -445,7 +445,7 @@ class _LibraryFake implements LibraryRepository {
   Future<void> assignCollection(String contentId, String? collectionId) =>
       _write();
   @override
-  Future<void> remove(String contentId) => _write();
+  Future<void> remove(String contentId, {SavedItem? expected}) => _write();
   @override
   Future<Collection> createCollection(String name) async {
     collectionWriteCalls += 1;

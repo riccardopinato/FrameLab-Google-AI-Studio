@@ -78,9 +78,34 @@ class DriftLibraryRepository implements LibraryRepository {
   )..where((row) => row.contentId.equals(contentId))).getSingleOrNull();
 
   @override
-  Future<void> remove(String contentId) => (_database.delete(
-    _database.savedItems,
-  )..where((row) => row.contentId.equals(contentId))).go().then((_) {});
+  Future<void> remove(String contentId, {SavedItem? expected}) =>
+      _database.transaction(() async {
+        final row = await _byContentId(contentId);
+        if (row == null) {
+          if (expected != null) {
+            throw StateError('Saved item changed before removal');
+          }
+          return;
+        }
+        final current = savedItemFromRow(row);
+        if (expected != null &&
+            (current.id != expected.id ||
+                current.contentId != expected.contentId ||
+                current.collectionId != expected.collectionId ||
+                current.note != expected.note ||
+                current.status != expected.status ||
+                current.savedAtUtc != expected.savedAtUtc ||
+                current.updatedAtUtc != expected.updatedAtUtc)) {
+          throw StateError('Saved item changed before removal');
+        }
+        final removed = await (_database.delete(_database.savedItems)
+              ..where((row) => row.id.equals(current.id) &
+                  row.contentId.equals(contentId)))
+            .go();
+        if (removed != 1) {
+          throw StateError('Saved item changed before removal');
+        }
+      });
 
   Future<void> _update(String contentId, db.SavedItemsCompanion values) =>
       (_database.update(_database.savedItems)

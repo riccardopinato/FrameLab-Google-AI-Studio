@@ -121,7 +121,7 @@ class _FakeLibraryRepository implements LibraryRepository {
   );
 
   @override
-  Future<void> remove(String contentId) async {
+  Future<void> remove(String contentId, {SavedItem? expected}) async {
     removeCalls += 1;
     if (removeFailuresRemaining > 0) {
       removeFailuresRemaining -= 1;
