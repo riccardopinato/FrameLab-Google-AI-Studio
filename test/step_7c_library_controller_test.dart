@@ -425,6 +425,7 @@ class _LibraryFake implements LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   }) async {
     await _write();
     lastNote = note;

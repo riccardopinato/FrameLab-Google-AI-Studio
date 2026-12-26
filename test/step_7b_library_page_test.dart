@@ -150,7 +150,8 @@ void main() {
     addTearDown(library.dispose);
 
     await _pumpLibrary(tester, library: library, catalog: catalog);
-    library.emit([_saved('a', 1), _saved('b', 2)]);
+    final opened = _saved('b', 2);
+    library.emit([_saved('a', 1), opened]);
     await _flush(tester);
 
     await tester.enterText(find.byType(TextField).first, 'Title b');
@@ -170,6 +171,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(library.detailUpdateCalls, 1);
     expect(library.lastNote, 'Personal reminder');
+    expect(library.detailsExpected, same(opened));
   });
 
   testWidgets('unavailable content preserves editable archive details', (
@@ -711,6 +713,7 @@ class _FakeLibraryRepository implements LibraryRepository {
     onCancel: () { collectionCancelCount++; },
   );
   int detailUpdateCalls = 0;
+  SavedItem? detailsExpected;
   bool failDetail = false;
   bool failCollection = false;
   String? lastNote;
@@ -784,8 +787,10 @@ class _FakeLibraryRepository implements LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   }) async {
     detailUpdateCalls += 1;
+    detailsExpected = expected;
     if (failDetail) throw StateError("detail write failed");
     lastNote = note;
     lastContentId = contentId;

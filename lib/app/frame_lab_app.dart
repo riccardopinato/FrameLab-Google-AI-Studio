@@ -200,7 +200,12 @@ class _EmptyLibraryRepository implements LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
-  }) async {}
+    SavedItem? expected,
+  }) async {
+    if (expected != null) {
+      throw StateError('Saved item changed before update');
+    }
+  }
 
   @override
   Future<void> updateNote(String contentId, String? note) async {}

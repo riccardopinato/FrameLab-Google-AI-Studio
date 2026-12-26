@@ -444,6 +444,7 @@ class _FakeLibraryRepository implements LibraryRepository {
     required String? note,
     required SavedItemStatus status,
     required String? collectionId,
+    SavedItem? expected,
   }) async {}
 
   @override
