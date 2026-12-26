@@ -368,7 +368,14 @@ void main() {
     await tester.tap(retry.hitTestable());
     // Broadcast streams drop emissions when there are no listeners. Wait
     // for the actual fresh subscription (not an arbitrary elapsed delay).
+    expect(library.collectionCancelCount, 1,
+        reason: 'Retry must actually cancel the failed stream synchronously');
+    // Dart sync broadcast cancel completes on the cached root-zone future;
+    // pump alone advances the fake widget zone, not its real microtasks.
     for (var frame = 0; frame < 10 && library.collectionListenCount < 2; frame++) {
+      await tester.runAsync(() async {
+        await Future<void>.delayed(Duration.zero);
+      });
       await tester.pump();
     }
     expect(library.collectionListenCount, 2,
@@ -696,9 +703,11 @@ class _FakeCatalogRepository implements CatalogRepository {
 class _FakeLibraryRepository implements LibraryRepository {
   final _savedItems = StreamController<List<SavedItem>>.broadcast(sync: true);
   int collectionListenCount = 0;
+  int collectionCancelCount = 0;
   late final _collections = StreamController<List<CollectionWithCount>>.broadcast(
     sync: true,
     onListen: () { collectionListenCount++; },
+    onCancel: () { collectionCancelCount++; },
   );
   int detailUpdateCalls = 0;
   bool failDetail = false;
