@@ -235,26 +235,61 @@ class DriftLibraryRepository implements LibraryRepository {
     return collection;
   }
 
+  // Match the saved-item expected-row contract. A dialog's last stream
+  // emission is not an authoritative check once a write queues behind SQLite.
+  Future<void> _mutateCollection(
+    String id,
+    Collection? expected,
+    Future<int> Function() mutate,
+  ) => _database.transaction(() async {
+    if (expected != null) {
+      final current = await (_database.select(_database.collections)
+            ..where((row) => row.id.equals(id)))
+          .getSingleOrNull();
+      if (current == null ||
+          current.id != expected.id ||
+          current.name != expected.name ||
+          current.createdAtUtcMs != _milliseconds(expected.createdAtUtc) ||
+          current.updatedAtUtcMs != _milliseconds(expected.updatedAtUtc)) {
+        throw StateError('Collection changed before update');
+      }
+    }
+    final affected = await mutate();
+    if (affected != 1) {
+      throw StateError('Collection changed before update');
+    }
+  });
+
   @override
-  Future<void> renameCollection(String id, String name) async {
+  Future<void> renameCollection(String id, String name, {Collection? expected}) {
+    final now = _utcNow;
     final normalized = Collection(
       id: id,
       name: name,
-      createdAtUtc: _utcNow,
-      updatedAtUtc: _utcNow,
+      createdAtUtc: now,
+      updatedAtUtc: now,
     ).name;
-    await (_database.update(
-      _database.collections,
-    )..where((row) => row.id.equals(id))).write(
-      db.CollectionsCompanion(
-        name: Value(normalized),
-        updatedAtUtcMs: Value(_milliseconds(_utcNow)),
+    return _mutateCollection(
+      id,
+      expected,
+      () => (_database.update(
+        _database.collections,
+      )..where((row) => row.id.equals(id))).write(
+        db.CollectionsCompanion(
+          name: Value(normalized),
+          updatedAtUtcMs: Value(_milliseconds(now)),
+        ),
       ),
     );
   }
 
   @override
-  Future<void> deleteCollection(String id) => (_database.delete(
-    _database.collections,
-  )..where((row) => row.id.equals(id))).go().then((_) {});
+  Future<void> deleteCollection(String id, {Collection? expected}) =>
+      _mutateCollection(
+        id,
+        expected,
+        () => (_database.delete(_database.collections)
+              ..where((row) => row.id.equals(id)))
+            .go(),
+      );
 }

@@ -284,11 +284,15 @@ class LibraryController extends ChangeNotifier {
   Future<bool> createCollection(String name) =>
       _collectionMutation(() => _libraryRepository.createCollection(name));
 
-  Future<bool> renameCollection(String id, String name) =>
-      _collectionMutation(() => _libraryRepository.renameCollection(id, name));
+  Future<bool> renameCollection(String id, String name, {Collection? expected}) =>
+      _collectionMutation(
+        () => _libraryRepository.renameCollection(id, name, expected: expected),
+      );
 
-  Future<bool> deleteCollection(String id) =>
-      _collectionMutation(() => _libraryRepository.deleteCollection(id));
+  Future<bool> deleteCollection(String id, {Collection? expected}) =>
+      _collectionMutation(
+        () => _libraryRepository.deleteCollection(id, expected: expected),
+      );
 
   Future<bool> _collectionMutation(Future<Object?> Function() operation) async {
     if (!canMutate || _collectionBusy) return false;

@@ -460,9 +460,9 @@ class _LibraryFake implements LibraryRepository {
   }
 
   @override
-  Future<void> renameCollection(String id, String name) => _write();
+  Future<void> renameCollection(String id, String name, {Collection? expected}) => _write();
   @override
-  Future<void> deleteCollection(String id) => _write();
+  Future<void> deleteCollection(String id, {Collection? expected}) => _write();
   @override
   Future<List<SavedItem>> getSavedItems({
     SavedItemStatus? status,

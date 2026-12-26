@@ -177,7 +177,7 @@ class _EmptyLibraryRepository implements LibraryRepository {
   Future<Collection> createCollection(String name) =>
       throw UnsupportedError('Library is unavailable');
   @override
-  Future<void> deleteCollection(String id) async {}
+  Future<void> deleteCollection(String id, {Collection? expected}) async {}
   @override
   Future<List<SavedItem>> getSavedItems({
     SavedItemStatus? status,
@@ -190,7 +190,7 @@ class _EmptyLibraryRepository implements LibraryRepository {
     }
   }
   @override
-  Future<void> renameCollection(String id, String name) async {}
+  Future<void> renameCollection(String id, String name, {Collection? expected}) async {}
   @override
   Future<SavedItem> save(String contentId, {String? collectionId}) =>
       throw UnsupportedError('Library is unavailable');

@@ -521,6 +521,34 @@ void main() {
     expect(find.descendant(of: find.byType(AlertDialog), matching: find.text('The change could not be saved. Try again.')), findsOneWidget);
   });
 
+  testWidgets('collection dialogs pass the opened identity to the writer',
+      (tester) async {
+    final library = _FakeLibraryRepository();
+    final catalog = _FakeCatalogRepository();
+    addTearDown(library.dispose);
+    final opened = _collection('portrait', 'Original');
+    await _pumpLibrary(tester, library: library, catalog: catalog);
+    library.emit(const []);
+    library.emitCollections([opened]);
+    await _flush(tester);
+    await tester.tap(find.text('Manage collections'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Rename collection'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, 'Renamed');
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
+    expect(library.renameCalls, 1);
+    expect(library.renameExpected, same(opened.collection));
+
+    await tester.tap(find.byTooltip('Delete collection'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Confirm'));
+    await tester.pumpAndSettle();
+    expect(library.deleteCalls, 1);
+    expect(library.deleteExpected, same(opened.collection));
+  });
+
   testWidgets('disables collection submission while its write is pending', (
     tester,
   ) async {
@@ -726,6 +754,8 @@ class _FakeLibraryRepository implements LibraryRepository {
   int collectionWriteCalls = 0;
   int renameCalls = 0;
   int deleteCalls = 0;
+  Collection? renameExpected;
+  Collection? deleteExpected;
 
   void emit(List<SavedItem> items) => _savedItems.add(items);
   void emitCollections(List<CollectionWithCount> items) =>
@@ -776,10 +806,16 @@ class _FakeLibraryRepository implements LibraryRepository {
   }
 
   @override
-  Future<void> deleteCollection(String id) async { deleteCalls++; }
+  Future<void> deleteCollection(String id, {Collection? expected}) async {
+    deleteCalls++;
+    deleteExpected = expected;
+  }
 
   @override
-  Future<void> renameCollection(String id, String name) async { renameCalls++; }
+  Future<void> renameCollection(String id, String name, {Collection? expected}) async {
+    renameCalls++;
+    renameExpected = expected;
+  }
 
   @override
   Future<void> updateDetails(
