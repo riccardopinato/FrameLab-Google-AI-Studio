@@ -359,8 +359,22 @@ void main() {
     await tester.tap(find.text('Title a'));
     await tester.pump();
     expect(find.text('detail:a'), findsNothing);
-    await tester.tap(find.text('Try again'));
-    await _flush(tester);
+    final retry = find.widgetWithText(FilledButton, 'Try again');
+    expect(library.collectionListenCount, 1);
+    expect(tester.widget<FilledButton>(retry).onPressed, isNotNull);
+    await tester.ensureVisible(retry);
+    await tester.pump();
+    expect(retry.hitTestable(), findsOneWidget);
+    await tester.tap(retry.hitTestable());
+    // Broadcast streams drop emissions when there are no listeners. Wait
+    // for the actual fresh subscription (not an arbitrary elapsed delay).
+    for (var frame = 0; frame < 10 && library.collectionListenCount < 2; frame++) {
+      await tester.pump();
+    }
+    expect(library.collectionListenCount, 2,
+        reason: 'Retry must actually reattach the failed collection stream');
+    expect(find.text('Library unavailable'), findsOneWidget,
+        reason: 'Resubscribing alone must not clear the read failure');
     library.emitCollections([_collection('portraits', 'Portraits')]);
     await _flush(tester);
     expect(find.text('Library unavailable'), findsNothing);
@@ -681,8 +695,10 @@ class _FakeCatalogRepository implements CatalogRepository {
 
 class _FakeLibraryRepository implements LibraryRepository {
   final _savedItems = StreamController<List<SavedItem>>.broadcast(sync: true);
-  final _collections = StreamController<List<CollectionWithCount>>.broadcast(
+  int collectionListenCount = 0;
+  late final _collections = StreamController<List<CollectionWithCount>>.broadcast(
     sync: true,
+    onListen: () { collectionListenCount++; },
   );
   int detailUpdateCalls = 0;
   bool failDetail = false;
