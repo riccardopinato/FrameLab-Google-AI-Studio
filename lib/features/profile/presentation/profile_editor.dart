@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/design/frame_lab_tokens.dart';
 import '../../../l10n/app_localizations.dart';
+import '../../../l10n/locale_policy.dart';
 import '../../catalog/domain/catalog_models.dart';
 import '../domain/user_profile.dart';
 
@@ -32,7 +33,9 @@ class _ProfileEditorState extends State<ProfileEditor> {
     final profile = widget.profile;
     _skillLevel = profile?.skillLevel ?? SkillLevel.beginner;
     _languageMode = profile?.languageMode ?? LanguageMode.device;
-    _selectedLocale = profile?.selectedLocale ?? const LocaleCode('en');
+    _selectedLocale = LocaleCode(
+      resolveManualLocale(profile?.selectedLocale?.value).toLanguageTag(),
+    );
     _topics = {...?profile?.preferredTopics};
     _cameraBodies = {...?profile?.cameraBodies};
     _lenses = {...?profile?.lenses};
@@ -274,6 +277,7 @@ class _ProfileEditorState extends State<ProfileEditor> {
     'es': l10n.languageSpanish,
     'fr': l10n.languageFrench,
     'de': l10n.languageGerman,
+    'pt': 'Português (Portugal)',
     'pt-BR': l10n.languageBrazilianPortuguese,
   };
 
