@@ -115,6 +115,51 @@ void main() {
     expect(find.text('Explore'), findsOneWidget);
   });
 
+  testWidgets('normalizes unsupported and regional saved manual locales', (tester) async {
+    final repository = _ControlledProfileRepository();
+    addTearDown(repository.dispose);
+    await tester.pumpWidget(FrameLabApp(profileRepository: repository));
+    repository.emit(_profile(languageMode: LanguageMode.manual, locale: 'xx-BR'));
+    await tester.pumpAndSettle();
+    expect(find.text('Explore'), findsOneWidget);
+    repository.emit(_profile(languageMode: LanguageMode.manual, locale: 'pt-PT'));
+    await tester.pumpAndSettle();
+    final context = tester.element(find.byType(Scaffold).first);
+    expect(Localizations.localeOf(context), const Locale('pt'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('manual editor normalizes legacy language and saves European Portuguese', (tester) async {
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    UserProfile? saved;
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('en'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: ProfileEditor(
+        profile: _profile(languageMode: LanguageMode.manual, locale: 'xx-BR'),
+        onSave: (profile) async { saved = profile; },
+      )),
+    ));
+    await tester.pumpAndSettle();
+    final dropdown = find.byType(DropdownButtonFormField<LocaleCode>);
+    await tester.scrollUntilVisible(dropdown, 180);
+    expect(tester.widget<DropdownButtonFormField<LocaleCode>>(dropdown).initialValue, const LocaleCode('en'));
+    await tester.tap(dropdown);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Português (Portugal)').last);
+    await tester.pumpAndSettle();
+    final save = find.widgetWithText(FilledButton, 'Save changes');
+    await tester.scrollUntilVisible(save, 180);
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(saved?.selectedLocale, const LocaleCode('pt'));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('keeps the editor usable and reports a failed atomic save', (
     tester,
   ) async {
