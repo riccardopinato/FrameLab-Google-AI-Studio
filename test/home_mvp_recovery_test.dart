@@ -68,12 +68,81 @@ void main() {
     expect(find.byKey(const ValueKey('home-ideas-carousel')), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('large text uses vertically scrollable and reachable ideas', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final catalog = _Catalog((_) async => _longIdeas());
+    await _pumpHome(tester, catalog, _Profiles(), textScale: 3);
+    await tester.pumpAndSettle();
+
+    final vertical = find.byKey(const ValueKey('home-ideas-vertical'));
+    await tester.scrollUntilVisible(vertical, 300);
+    expect(vertical, findsOneWidget);
+    expect(find.byKey(const ValueKey('home-ideas-carousel')), findsNothing);
+    final cards = find.descendant(
+      of: vertical,
+      matching: find.byType(RecommendationCard),
+    );
+    expect(cards, findsNWidgets(3));
+    final lastAction = find.descendant(
+      of: cards.last,
+      matching: find.byType(InkWell),
+    );
+    await tester.ensureVisible(lastAction);
+    await tester.pumpAndSettle();
+    expect(lastAction.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('ordinary text preserves the horizontal ideas carousel', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final catalog = _Catalog((_) async => _longIdeas());
+    final profiles = _Profiles();
+    await _pumpHome(tester, catalog, profiles, textScale: 1);
+    await tester.pumpAndSettle();
+    final carousel = find.byKey(const ValueKey('home-ideas-carousel'));
+    await tester.scrollUntilVisible(
+      carousel,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(carousel, findsOneWidget);
+    expect(tester.widget<ListView>(carousel).scrollDirection, Axis.horizontal);
+    expect(find.byKey(const ValueKey('home-ideas-vertical')), findsNothing);
+
+    await _pumpHome(tester, catalog, profiles, textScale: 1.2);
+    await tester.pumpAndSettle();
+    expect(carousel, findsOneWidget);
+    expect(tester.widget<ListView>(carousel).scrollDirection, Axis.horizontal);
+    expect(catalog.calls, [const LocaleCode('en')]);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 String _hero(WidgetTester tester) => tester.widgetList<RecommendationCard>(find.byType(RecommendationCard)).singleWhere((card) => card.hero).recommendation.content.item.id;
 
-Future<void> _pumpHome(WidgetTester tester, _Catalog catalog, _Profiles profiles, {UserProfile? profile, Locale locale = const Locale('en')}) => tester.pumpWidget(MaterialApp(
+Future<void> _pumpHome(
+  WidgetTester tester,
+  _Catalog catalog,
+  _Profiles profiles, {
+  UserProfile? profile,
+  Locale locale = const Locale('en'),
+  double? textScale,
+}) => tester.pumpWidget(MaterialApp(
   locale: locale,
+  builder: textScale == null
+      ? null
+      : (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(textScale),
+          ),
+          child: child!,
+        ),
   localizationsDelegates: AppLocalizations.localizationsDelegates,
   supportedLocales: AppLocalizations.supportedLocales,
   home: CatalogScope(repository: catalog, child: ProfileScope(repository: profiles, profile: profile, child: const HomePage())),
@@ -81,9 +150,25 @@ Future<void> _pumpHome(WidgetTester tester, _Catalog catalog, _Profiles profiles
 
 UserProfile _profile(String topic) => UserProfile(id: 'p', skillLevel: SkillLevel.beginner, languageMode: LanguageMode.device, themePreference: ThemePreference.system, preferredTopics: [topic], createdAt: DateTime.utc(2025), updatedAt: DateTime.utc(2025));
 
-LocalizedContent _content(String id, String topic, {LocaleCode locale = const LocaleCode('en')}) => LocalizedContent(
+List<LocalizedContent> _longIdeas() => List.generate(
+  4,
+  (i) => _content(
+    'idea-$i',
+    'urban',
+    title: 'Photography composition with an exceptionally long title $i',
+    summary: 'Explore lighting, framing and perspective with detailed practical observations.',
+  ),
+);
+
+LocalizedContent _content(
+  String id,
+  String topic, {
+  LocaleCode locale = const LocaleCode('en'),
+  String? title,
+  String summary = 'Summary',
+}) => LocalizedContent(
   item: ContentItem(id: id, type: ContentType.idea, primaryCategory: topic, difficulty: Difficulty.beginner, premium: false, canonicalLocale: const LocaleCode('en'), editorialStatus: EditorialStatus.published, version: 1, createdAt: DateTime.utc(2025), updatedAt: DateTime.utc(2025)),
-  translation: ContentTranslation(id: 't$id', contentId: id, locale: locale, title: id, summary: 'Summary', body: 'Body', status: TranslationStatus.published, method: TranslationMethod.human, sourceVersion: 1, createdAt: DateTime.utc(2025), updatedAt: DateTime.utc(2025)),
+  translation: ContentTranslation(id: 't$id', contentId: id, locale: locale, title: title ?? id, summary: summary, body: 'Body', status: TranslationStatus.published, method: TranslationMethod.human, sourceVersion: 1, createdAt: DateTime.utc(2025), updatedAt: DateTime.utc(2025)),
   tags: [Tag(id: topic, code: topic)],
 );
 

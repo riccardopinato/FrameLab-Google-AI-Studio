@@ -134,27 +134,41 @@ class _HomePageState extends State<HomePage> {
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
                     const SizedBox(height: 8),
-                    SizedBox(
-                      height:
-                          304 +
-                          120 *
-                              (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(
-                                0,
-                                1,
-                              ),
-                      child: ListView.separated(
-                        key: const ValueKey('home-ideas-carousel'),
-                        scrollDirection: Axis.horizontal,
-                        itemCount: ideas.length,
-                        separatorBuilder: (_, _) => const SizedBox(width: 12),
-                        itemBuilder: (_, i) => SizedBox(
-                          width: 250,
-                          child: _SmallCard(
-                            recommendation: ideas[i],
+                    // Large accessibility text needs unbounded vertical space.
+                    if (MediaQuery.textScalerOf(context).scale(1) > 1.3)
+                      Column(
+                        key: const ValueKey('home-ideas-vertical'),
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final idea in ideas)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: _SmallCard(recommendation: idea),
+                            ),
+                        ],
+                      )
+                    else
+                      SizedBox(
+                        height:
+                            304 +
+                            120 *
+                                (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(
+                                  0,
+                                  1,
+                                ),
+                        child: ListView.separated(
+                          key: const ValueKey('home-ideas-carousel'),
+                          scrollDirection: Axis.horizontal,
+                          itemCount: ideas.length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 12),
+                          itemBuilder: (_, i) => SizedBox(
+                            width: 250,
+                            child: _SmallCard(
+                              recommendation: ideas[i],
+                            ),
                           ),
                         ),
                       ),
-                    ),
                   ],
                   if (level.isNotEmpty) ...[
                     const SizedBox(height: 24),
