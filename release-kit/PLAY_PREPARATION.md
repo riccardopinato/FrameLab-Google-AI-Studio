@@ -3,8 +3,9 @@
 Snapshot prodotto post-merge `63a36d7bbd6ce71c0c18c286219eb4e2f289f01e` (merge sorgente #15; non è il commit di costruzione dell'APK QA). **Tutti i gate applicabili NON VERIFICATI.** Basato sulla Checklist Play App Factory del 9 dicembre 2026; questo è inventario sorgente, non verifica del pacchetto pubblicato.
 
 ## Obblighi specifici
-- [x] Repository sorgente canonico: `riccardopinato/FrameLab-Google-AI-Studio`, package `com.framelab.framelab` ([AppLab #256](https://github.com/riccardopinato/AppLab/pull/256)). Il repository omonimo non è candidato da pubblicare. Questo non verifica identità, storico o firma della scheda in Console.
-- [ ] Confermare in Play Console package, applicazione associata, upload key, Play App Signing e massimo `versionCode` emesso/riservato. Non riutilizzare il codice 1 in base alla sola evidenza QA.
+- [x] Repository sorgente canonico: `riccardopinato/FrameLab-Google-AI-Studio`, package storico `com.framelab.framelab` ([AppLab #256](https://github.com/riccardopinato/AppLab/pull/256)). Il repository omonimo non è candidato da pubblicare. Questo non verifica identità, storico o firma della scheda in Console.
+- [x] Il titolare ha scelto il 28 dicembre 2026 il nuovo ID commerciale Android `com.riccardopinato.framelab`. Decisione sorgente, non verifica del pacchetto in Console. Le QA precedenti mantengono i rispettivi ID, firme e dati isolati.
+- [ ] Confermare in Play Console l’applicazione associata al nuovo ID, upload key, Play App Signing e massimo `versionCode` emesso/riservato per quel package. Non ricavare il codice commerciale dallo storico QA. Verificare autorità provider e manifest unificato del nuovo candidato.
 - [ ] Flutter pubspec presenta librerie offline/locali, non inferire integrazione commerciale di Ads, cloud, foto AI o IAP dalle roadmap.
 - [ ] Catalogo foto/editoriale: fonte/licenza di contenuti e immagini, screenshot effettivi e nessun claim di partnership.
 

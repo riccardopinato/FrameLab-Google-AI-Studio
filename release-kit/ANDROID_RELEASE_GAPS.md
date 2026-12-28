@@ -1,6 +1,8 @@
 # FrameLab — release readiness Android (solo sorgente)
 
-**NOT_STORE_READY / 0 PASS indipendenti.** Snapshot `440a643def7858e609a9b20747bada10908f00ba`, package dichiarato `com.framelab.framelab`. Nessuna release firmata, esecuzione su telefono reale o submission Play eseguita.
+**NOT_STORE_READY / 0 PASS indipendenti.** Snapshot `440a643def7858e609a9b20747bada10908f00ba`, package **storico** `com.framelab.framelab`. Nessuna release firmata, esecuzione su telefono reale o submission Play eseguita.
+
+**Identità commerciale Android decisa il 28 dicembre 2026:** `com.riccardopinato.framelab`, solo sorgente. Il vecchio ID e le varianti QA1–QA5 restano installazioni separate: nessun aggiornamento in-place, nessun trasferimento automatico di dati, nessuna disinstallazione richiesta. Verificare esatto manifest unificato, autorità provider e permission AndroidX sotto il nuovo ID; namespace Kotlin invariato. Nessuna firma o submission Play attestata.
 
 ## Rischi specifici da chiudere
 
@@ -13,7 +15,7 @@
 
 - [ ] AAB esatto: source SHA, package, versionCode/versionName, target API, SHA-256, certificato upload, Play App Signing e signature continuity.
 - [ ] Merged manifest e inventario SDK; runtime consent/permessi anche con negazione e revoca; eventuali FGS, Ads/UMP, Billing e account deletion se applicabili.
-- [ ] Installazione, avvio, background/foreground, process death, backup/restore e aggiornamento **senza perdita dati** su almeno due Android reali.
+- [ ] Installazione, avvio, background/foreground, process death, backup/restore e aggiornamento **senza perdita dati** tra versioni con il nuovo ID su almeno due Android reali; le vecchie installazioni e il loro SQLite restano separate.
 - [ ] Screenshot/feature graphic dalla versione candidata, licenze e supporto; privacy pubblica, Data Safety e dashboard Play Console approvati dal titolare.
 - [ ] Chiudere i gate soltanto con evidenze indipendenti. Nessuna autorizzazione alla pubblicazione.
 

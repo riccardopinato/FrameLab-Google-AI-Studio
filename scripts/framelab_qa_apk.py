@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import zipfile
 
-PACKAGE = "com.framelab.framelab"
+PACKAGE = "com.riccardopinato.framelab"
 LOCAL_PERMISSION = PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 APK_PROFILE = "QA_RELEASE_MODE_DISPOSABLE_DEBUG_SIGNING"
 

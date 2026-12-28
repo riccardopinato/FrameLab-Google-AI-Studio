@@ -4,7 +4,7 @@
         android:name="${applicationName}"
         android:icon="@drawable/framelab_launcher_internal">
         <activity
-            android:name=".MainActivity"
+            android:name="com.framelab.framelab.MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:taskAffinity=""

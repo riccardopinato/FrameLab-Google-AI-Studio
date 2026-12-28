@@ -5,7 +5,7 @@
     "repository": "riccardopinato/FrameLab-Google-AI-Studio",
     "platform": "android",
     "framework": "flutter",
-    "application_id": "com.framelab.framelab"
+    "application_id": "com.riccardopinato.framelab"
   },
   "capabilities": {
     "accounts": false,
