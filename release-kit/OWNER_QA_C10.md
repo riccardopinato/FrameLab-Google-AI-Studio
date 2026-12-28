@@ -1,7 +1,7 @@
 # FrameLab · consegna QA / release non autorizzata
 
 **Candidato alla verifica, zero gate Store promossi.** Usare solo il repository
-`riccardopinato/FrameLab-Google-AI-Studio`, package `com.framelab.framelab`.
+`riccardopinato/FrameLab-Google-AI-Studio`, package commerciale Android `com.riccardopinato.framelab`. Il riferimento originario `com.framelab.framelab` e le QA separate restano storici e non aggiornabili in-place col nuovo ID.
 La decisione del proprietario, recepita in [AppLab #256](https://github.com/riccardopinato/AppLab/pull/256),
 risolve la duplicazione della sorgente, non quella di eventuali upload o installazioni.
 Il dossier di filiera è [Step 8C e Step 9](../docs/roadmap/step-08c-09-signoff.md).
@@ -18,7 +18,7 @@ Il dossier di filiera è [Step 8C e Step 9](../docs/roadmap/step-08c-09-signoff.
   l'APK ARM64 release-mode né un telefono del proprietario. Il job archivia
   log/provenienza; una mancata prova non è un via libera.
 - Campione storico [P2 esatto tree](https://github.com/riccardopinato/FrameLab-Google-AI-Studio/actions/runs/48762645498/job/149906239724):
-  532.996 B DEX, 0.1.0 (1), min API 24 / target 36, una sola permission interna
+  532.996 B DEX, package storico `com.framelab.framelab`, 0.1.0 (1), min API 24 / target 36, una sola permission interna
   AndroidX per receiver non esportati. Lo ZIP precedente non contiene l'APK.
   Requisiti [target API](https://support.google.com/googleplay/android-developer/answer/11926878)
   e [16 KiB](https://developer.android.com/guide/practices/page-sizes) vanno
@@ -27,8 +27,7 @@ Il dossier di filiera è [Step 8C e Step 9](../docs/roadmap/step-08c-09-signoff.
 ## Per il titolare, prima del Store
 
 1. Confermare in Console anagrafica, package, eventuale installazione precedente,
-   versione più alta emessa/riservata e certificati. Non installare il QA
-   sopra una versione esistente non compatibile e non disinstallare per testare un upgrade.
+   versione più alta emessa/riservata e certificati. Il nuovo ID si installa separatamente; non disinstallare le versioni storiche o QA5 e non trattare i loro dati come migrati. Provare gli aggiornamenti soltanto tra build compatibili con lo stesso package e certificato.
 2. Approvare il perimetro editoriale e i titoli relativi ai testi e ai sei SVG
    proprietari. Concludere le revisioni fotografiche/linguistiche documentate
    dello Step 9 (inclusi `pt` e `pt-BR` nell'app; la prima scheda Store in portoghese usa `pt-BR`).

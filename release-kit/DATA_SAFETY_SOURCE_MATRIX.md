@@ -8,6 +8,8 @@
 | Contenuti salvati, note e stati di completamento | Contenuti salvati, note e stati di completamento: archiviazione locale, retention e cancellazione da verificare. |
 | Nessun flusso di upload foto, account, Ads o acquisti attivo dichiarato nell'MVP; SDK transitivi e rete vanno comunque confermati. | Nessun flusso di upload foto, account, Ads o acquisti attivo dichiarato nell'MVP; SDK transitivi e rete vanno comunque confermati. |
 
+**Nuova identità commerciale Android:** `com.riccardopinato.framelab` scelta dal titolare il 28 dicembre 2026. Le prove seguenti sono storiche e non si trasferiscono al nuovo ID: sandbox e backup/restore sono da verificare separatamente. Nessuna migrazione di dati attestata.
+
 ## Delta verificato sul candidato QA Android
 
 - [QA #15, head `3d671dc00a9662e454c31e05592a18464280a88e`](https://github.com/riccardopinato/FrameLab-Google-AI-Studio/actions/runs/50281146380/artifacts/17220696002):
