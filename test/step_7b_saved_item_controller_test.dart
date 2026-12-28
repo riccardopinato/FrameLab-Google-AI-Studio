@@ -82,6 +82,88 @@ void main() {
       expect(controller.isSaved, isFalse);
     },
   );
+  test('ended watch before first snapshot offers read retry', () async {
+    final repository = _FakeLibraryRepository();
+    final controller = SavedItemController(repository, 'content')..start();
+    addTearDown(() async {
+      controller.dispose();
+      await repository.dispose();
+    });
+
+    await repository.endWatch();
+    expect(controller.canToggle, isFalse);
+    expect(controller.canRetryRead, isTrue);
+    await controller.toggle();
+    expect(repository.saveCalls, 0);
+
+    controller.retryRead();
+    expect(controller.canToggle, isFalse);
+    repository.emit(null);
+    expect(controller.canToggle, isTrue);
+    expect(controller.error, isNull);
+  });
+
+  test('ended watch invalidates saved snapshot until fresh data', () async {
+    final repository = _FakeLibraryRepository();
+    final controller = SavedItemController(repository, 'content')..start();
+    addTearDown(() async {
+      controller.dispose();
+      await repository.dispose();
+    });
+
+    repository.emit(_savedItem());
+    expect(controller.canToggle, isTrue);
+    await repository.endWatch();
+    expect(controller.isSaved, isTrue);
+    expect(controller.canToggle, isFalse);
+    expect(controller.canRetryRead, isTrue);
+    await controller.toggle();
+    expect(repository.removeCalls, 0);
+
+    controller.retryRead();
+    expect(controller.canToggle, isFalse);
+    repository.emit(null);
+    expect(controller.isSaved, isFalse);
+    expect(controller.canToggle, isTrue);
+  });
+
+  test('watch error followed by completion remains retryable', () async {
+    final repository = _FakeLibraryRepository();
+    final controller = SavedItemController(repository, 'content')..start();
+    addTearDown(() async {
+      controller.dispose();
+      await repository.dispose();
+    });
+
+    repository.emit(_savedItem());
+    repository.emitError();
+    expect(controller.canToggle, isFalse);
+    await repository.endWatch();
+    expect(controller.isSaved, isTrue);
+    expect(controller.canRetryRead, isTrue);
+
+    controller.retryRead();
+    repository.emit(_savedItem());
+    expect(controller.error, isNull);
+    expect(controller.canToggle, isTrue);
+  });
+
+  test('synchronous watch initialization failure permits retry', () async {
+    final repository = _FakeLibraryRepository()..failWatchOnce = true;
+    final controller = SavedItemController(repository, 'content')..start();
+    addTearDown(() async {
+      controller.dispose();
+      await repository.dispose();
+    });
+
+    expect(controller.canRetryRead, isTrue);
+    expect(controller.canToggle, isFalse);
+    controller.retryRead();
+    expect(controller.canToggle, isFalse);
+    repository.emit(_savedItem());
+    expect(controller.error, isNull);
+    expect(controller.canToggle, isTrue);
+  });
 }
 
 SavedItem _savedItem() => SavedItem(
@@ -92,7 +174,14 @@ SavedItem _savedItem() => SavedItem(
 );
 
 class _FakeLibraryRepository implements LibraryRepository {
-  final _savedItem = StreamController<SavedItem?>.broadcast(sync: true);
+  var _savedItem = StreamController<SavedItem?>.broadcast(sync: true);
+  bool failWatchOnce = false;
+
+  Future<void> endWatch() async {
+    final old = _savedItem;
+    _savedItem = StreamController<SavedItem?>.broadcast(sync: true);
+    await old.close();
+  }
 
   int saveCalls = 0;
   int removeCalls = 0;
@@ -100,11 +189,18 @@ class _FakeLibraryRepository implements LibraryRepository {
   Completer<SavedItem>? pendingSave;
 
   void emit(SavedItem? item) => _savedItem.add(item);
+  void emitError() => _savedItem.addError(StateError('watch failed'));
 
   Future<void> dispose() => _savedItem.close();
 
   @override
-  Stream<SavedItem?> watchSavedItem(String contentId) => _savedItem.stream;
+  Stream<SavedItem?> watchSavedItem(String contentId) {
+    if (failWatchOnce) {
+      failWatchOnce = false;
+      throw StateError('watch initialization failed');
+    }
+    return _savedItem.stream;
+  }
 
   @override
   Future<SavedItem> save(String contentId, {String? collectionId}) async {
@@ -149,7 +245,11 @@ class _FakeLibraryRepository implements LibraryRepository {
   Future<void> deleteCollection(String id, {Collection? expected}) async {}
 
   @override
-  Future<void> renameCollection(String id, String name, {Collection? expected}) async {}
+  Future<void> renameCollection(
+    String id,
+    String name, {
+    Collection? expected,
+  }) async {}
 
   @override
   Future<void> updateDetails(

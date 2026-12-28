@@ -1,6 +1,6 @@
 # FrameLab · bozze Google Play, ciclo 10
 
-Repository canonico: `riccardopinato/FrameLab-Google-AI-Studio`. Identità dichiarata: `com.framelab.framelab`. Solo candidati di testo, nessuna dichiarazione inviata. Sei lingue di lancio, non confondere con i sette codici del catalogo editoriale. Non citare una revisione umana non ottenuta. Licenza di testi, immagini, logo e screenshot da approvare.
+Repository canonico: `riccardopinato/FrameLab-Google-AI-Studio`. Identità commerciale Android decisa: `com.riccardopinato.framelab` (28 dicembre 2026). Lo storico QA `com.framelab.framelab` e le varianti separate non costituiscono precedenti release Play del nuovo ID. Solo candidati di testo, nessuna dichiarazione inviata. Sei lingue di lancio, non confondere con i sette codici del catalogo editoriale. Non citare una revisione umana non ottenuta. Licenza di testi, immagini, logo e screenshot da approvare.
 
 ## Italiano (it-IT)
 

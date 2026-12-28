@@ -252,6 +252,232 @@ void main() {
     expect(controller.entries.single.savedItem.note, 'new');
   });
 
+  test('saved watch ending before its first snapshot is retryable', () async {
+    final library = _LibraryFake();
+    final controller = LibraryController(
+      library,
+      _CatalogFake(),
+      const LocaleCode('en'),
+    )..start();
+    addTearDown(() async {
+      controller.dispose();
+      await library.dispose();
+    });
+
+    await library.replaceSavedWatch();
+    expect(controller.error, isA<StateError>());
+    expect(controller.isLoading, isFalse);
+    expect(controller.isRetrying, isFalse);
+    expect(controller.hasLoaded, isFalse);
+    expect(controller.canMutate, isFalse);
+
+    // Locale changes cannot fabricate a first snapshot from the empty cache.
+    controller.setLocale(const LocaleCode('it'));
+    await _flush();
+    expect(controller.hasLoaded, isFalse);
+    await controller.retry();
+    expect(library.savedWatchCalls, 2);
+    expect(controller.error, isA<StateError>());
+    library.emitSaved([_saved('light', note: 'recovered')]);
+    await _flush();
+    expect(controller.error, isNull);
+    expect(controller.canMutate, isTrue);
+    expect(controller.entries.single.savedItem.note, 'recovered');
+    expect(controller.entries.single.content!.translation.locale.value, 'it');
+  });
+
+  test('ended watches retain the archive but disable mutations until recovery', () async {
+    final library = _LibraryFake();
+    final controller = LibraryController(
+      library,
+      _CatalogFake(),
+      const LocaleCode('en'),
+    )..start();
+    addTearDown(() async {
+      controller.dispose();
+      await library.dispose();
+    });
+
+    library.emitCollections([_collection('portrait')]);
+    library.emitSaved([_saved('light', note: 'preserved')]);
+    await _flush();
+    await library.replaceSavedWatch();
+    await library.replaceCollectionWatch();
+    expect(controller.hasLoaded, isTrue);
+    expect(controller.entries.single.savedItem.note, 'preserved');
+    expect(controller.collections.single.collection.id, 'portrait');
+    expect(controller.canMutate, isFalse);
+    expect(await controller.remove('light'), isFalse);
+    expect(await controller.createCollection('Blocked'), isFalse);
+    expect(library.itemWriteCalls, 0);
+    expect(library.collectionWriteCalls, 0);
+
+    await controller.retry();
+    expect(library.savedWatchCalls, 2);
+    expect(library.collectionWatchCalls, 2);
+    library.emitSaved([_saved('light', note: 'latest')]);
+    await _flush();
+    expect(controller.error, isA<StateError>());
+    expect(controller.canMutate, isFalse);
+    library.emitCollections([_collection('portrait')]);
+    await _flush();
+    expect(controller.error, isNull);
+    expect(controller.canMutate, isTrue);
+    expect(controller.entries.single.savedItem.note, 'latest');
+  });
+
+  test('a collection watch ending first can retry while saved rows are pending', () async {
+    final library = _LibraryFake();
+    final controller = LibraryController(
+      library,
+      _CatalogFake(),
+      const LocaleCode('en'),
+    )..start();
+    addTearDown(() async {
+      controller.dispose();
+      await library.dispose();
+    });
+    await library.replaceCollectionWatch();
+    expect(controller.isLoading, isTrue);
+    expect(controller.error, isA<StateError>());
+    expect(controller.isRetrying, isFalse);
+    await controller.retry();
+    expect(library.collectionWatchCalls, 2);
+    expect(library.savedWatchCalls, 1);
+    library.emitCollections([]);
+    await _flush();
+    expect(controller.error, isNull);
+    // An already-rendered Retry callback may outlive the collection error.
+    // It must not publish the empty cached rows as the first saved snapshot.
+    await controller.retry();
+    expect(controller.hasLoaded, isFalse);
+    expect(controller.isLoading, isTrue);
+    library.emitSaved([]);
+    await _flush();
+    expect(controller.error, isNull);
+    expect(controller.hasLoaded, isTrue);
+  });
+
+  test('synchronous failures from both watch factories recover independently', () async {
+    final savedFailure = StateError('saved watch unavailable');
+    final collectionFailure = StateError('collection watch unavailable');
+    final library = _LibraryFake()
+      ..savedWatchFailure = savedFailure
+      ..collectionWatchFailure = collectionFailure;
+    final controller = LibraryController(
+      library,
+      _CatalogFake(),
+      const LocaleCode('en'),
+    )..start();
+    addTearDown(() async {
+      controller.dispose();
+      await library.dispose();
+    });
+    expect(controller.error, same(savedFailure));
+    expect(controller.canMutate, isFalse);
+    await controller.retry();
+    expect(library.savedWatchCalls, 2);
+    expect(library.collectionWatchCalls, 2);
+    expect(controller.error, same(savedFailure));
+
+    library.savedWatchFailure = null;
+    library.collectionWatchFailure = null;
+    await controller.retry();
+    library.emitSaved([]);
+    await _flush();
+    expect(controller.error, same(collectionFailure));
+    expect(controller.canMutate, isFalse);
+    library.emitCollections([]);
+    await _flush();
+    expect(controller.error, isNull);
+    expect(controller.canMutate, isTrue);
+  });
+
+  test('failed cancellation releases the old handle for a later explicit retry', () async {
+    final cancellationError = StateError('watch cleanup failed');
+    final oldWatch = StreamController<List<SavedItem>>(
+      sync: true,
+      onCancel: () => Future<void>.error(cancellationError),
+    );
+    final library = _LibraryFake()..savedWatchOverride = oldWatch.stream;
+    final controller = LibraryController(
+      library,
+      _CatalogFake(),
+      const LocaleCode('en'),
+    )..start();
+    addTearDown(() async {
+      controller.dispose();
+      await oldWatch.close();
+      await library.dispose();
+    });
+
+    oldWatch.add([_saved('light', note: 'before')]);
+    await _flush();
+    oldWatch.addError(StateError('saved watch failed'));
+    library.savedWatchOverride = null;
+    await controller.retry();
+    expect(controller.error, same(cancellationError));
+    expect(controller.entries.single.savedItem.note, 'before');
+    expect(controller.canMutate, isFalse);
+    expect(library.savedWatchCalls, 1);
+
+    await controller.retry();
+    expect(library.savedWatchCalls, 2);
+    expect(controller.error, same(cancellationError));
+    library.emitSaved([_saved('light', note: 'fresh')]);
+    await _flush();
+    expect(controller.error, isNull);
+    expect(controller.canMutate, isTrue);
+    expect(controller.entries.single.savedItem.note, 'fresh');
+  });
+
+  test('collection recovery during saved cancellation avoids a stale restart', () async {
+    final cancelStarted = Completer<void>();
+    final cancellation = Completer<void>();
+    final oldWatch = StreamController<List<SavedItem>>(
+      sync: true,
+      onCancel: () {
+        cancelStarted.complete();
+        return cancellation.future;
+      },
+    );
+    final library = _LibraryFake()..savedWatchOverride = oldWatch.stream;
+    final controller = LibraryController(
+      library,
+      _CatalogFake(),
+      const LocaleCode('en'),
+    )..start();
+    addTearDown(() async {
+      if (!cancellation.isCompleted) cancellation.complete();
+      controller.dispose();
+      await oldWatch.close();
+      await library.dispose();
+    });
+
+    oldWatch.add([_saved('light', note: 'old')]);
+    library.emitCollections([_collection('old')]);
+    await _flush();
+    oldWatch.addError(StateError('saved watch failed'));
+    library.collections.addError(StateError('collections watch failed'));
+    library.savedWatchOverride = null;
+    final recovery = controller.retry();
+    await cancelStarted.future;
+    library.emitCollections([_collection('fresh')]);
+    expect(controller.collections.single.collection.id, 'fresh');
+    cancellation.complete();
+    await recovery;
+    expect(library.collectionWatchCalls, 1);
+    expect(library.savedWatchCalls, 2);
+    expect(controller.canMutate, isFalse);
+
+    library.emitSaved([_saved('light', note: 'latest')]);
+    await _flush();
+    expect(controller.error, isNull);
+    expect(controller.canMutate, isTrue);
+    expect(controller.collections.single.collection.id, 'fresh');
+    expect(controller.entries.single.savedItem.note, 'latest');
+  });
+
   test(
     'blocks concurrent collection mutations until Drift write completes',
     () async {
@@ -380,10 +606,13 @@ class _CatalogFake implements CatalogRepository {
 }
 
 class _LibraryFake implements LibraryRepository {
-  final saved = StreamController<List<SavedItem>>.broadcast(sync: true);
-  final collections = StreamController<List<CollectionWithCount>>.broadcast(
+  var saved = StreamController<List<SavedItem>>.broadcast(sync: true);
+  var collections = StreamController<List<CollectionWithCount>>.broadcast(
     sync: true,
   );
+  Object? savedWatchFailure;
+  Object? collectionWatchFailure;
+  Stream<List<SavedItem>>? savedWatchOverride;
   Object? failure;
   String? lastNote;
   SavedItemStatus? lastStatus;
@@ -398,6 +627,16 @@ class _LibraryFake implements LibraryRepository {
   void emitSaved(List<SavedItem> value) => saved.add(value);
   void emitCollections(List<CollectionWithCount> value) =>
       collections.add(value);
+  Future<void> replaceSavedWatch() async {
+    await saved.close();
+    saved = StreamController<List<SavedItem>>.broadcast(sync: true);
+  }
+
+  Future<void> replaceCollectionWatch() async {
+    await collections.close();
+    collections = StreamController<List<CollectionWithCount>>.broadcast(sync: true);
+  }
+
   Future<void> dispose() async {
     await saved.close();
     await collections.close();
@@ -412,11 +651,13 @@ class _LibraryFake implements LibraryRepository {
   @override
   Stream<List<SavedItem>> watchSavedItems() {
     savedWatchCalls++;
-    return saved.stream;
+    if (savedWatchFailure case final error?) throw error;
+    return savedWatchOverride ?? saved.stream;
   }
   @override
   Stream<List<CollectionWithCount>> watchCollections() {
     collectionWatchCalls++;
+    if (collectionWatchFailure case final error?) throw error;
     return collections.stream;
   }
   @override

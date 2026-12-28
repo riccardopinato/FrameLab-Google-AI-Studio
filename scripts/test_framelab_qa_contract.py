@@ -2,12 +2,15 @@
 from pathlib import Path
 import tempfile
 import unittest
+import re
+import xml.etree.ElementTree as ET
 from zipfile import ZipFile
 
-from framelab_qa_apk import APK_PROFILE, LOCAL_PERMISSION, verify
+from framelab_qa_apk import APK_PROFILE, LOCAL_PERMISSION, PACKAGE as VERIFIED_PACKAGE, verify
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = "com.framelab.framelab"
+PACKAGE = "com.riccardopinato.framelab"
+LEGACY_PACKAGE = "com.framelab.framelab"
 GOOD = f"package: name='{PACKAGE}' versionCode='1' versionName='0.1.0'\ntargetSdkVersion:'36'\nsdkVersion:'24'\n"
 SIGN = ("Verifies\nNumber of signers: 1\n"
         "V2 Signer: certificate DN: C=US, O=Android, CN=Android Debug\n"
@@ -25,12 +28,13 @@ class FrameLabQaContract(unittest.TestCase):
     def test_release_qa_identity_without_store_claim(self):
         result = verify(self.apk, GOOD, f"uses-permission: name='{LOCAL_PERMISSION}'", SIGN, "0.1.0+1")
         self.assertEqual(APK_PROFILE, result["authority"])
+        self.assertEqual(PACKAGE, result["package"])
         self.assertFalse(result["releaseAuthorization"])
         self.assertEqual(36, result["targetSdk"])
         self.assertEqual([LOCAL_PERMISSION], result["requestedPermissions"])
 
     def test_side_effects_and_identity_fail_closed(self):
-        for bad in [GOOD.replace("com.framelab", "com.other"), GOOD.replace("36", "35"),
+        for bad in [GOOD.replace(PACKAGE, LEGACY_PACKAGE), GOOD.replace("36", "35"),
                     GOOD + "application-debuggable\n",
                     GOOD.replace("versionCode='1'", "versionCode='2'")]:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
@@ -39,6 +43,34 @@ class FrameLabQaContract(unittest.TestCase):
             verify(self.apk, GOOD, "uses-permission-sdk-23: name='android.permission.INTERNET'", SIGN, "0.1.0+1")
         with self.assertRaises(ValueError):
             verify(self.apk, GOOD, "", SIGN.replace("Android Debug", "Private Key"), "0.1.0+1")
+
+    def test_new_commercial_identity_does_not_accept_legacy_or_separate_qa(self):
+        for old_package in [LEGACY_PACKAGE, *(LEGACY_PACKAGE + suffix for suffix in (
+            ".qa", ".qa2", ".qa3", ".qa4", ".qa5"
+        ))]:
+            with self.subTest(old_package=old_package), self.assertRaises(ValueError):
+                verify(self.apk, GOOD.replace(PACKAGE, old_package), "", SIGN, "0.1.0+1")
+            with self.subTest(old_permission=old_package), self.assertRaises(ValueError):
+                verify(self.apk, GOOD, f"uses-permission: name='{old_package}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'", SIGN, "0.1.0+1")
+
+    def test_source_application_id_namespace_and_authority_contract(self):
+        gradle = (ROOT / "android/app/build.gradle.kts").read_text()
+        self.assertEqual([PACKAGE], re.findall(r'(?m)^\s*applicationId\s*=\s*"([^"]+)"', gradle))
+        self.assertEqual([LEGACY_PACKAGE], re.findall(r'(?m)^\s*namespace\s*=\s*"([^"]+)"', gradle))
+        self.assertEqual(PACKAGE, VERIFIED_PACKAGE)
+        self.assertEqual(PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION", LOCAL_PERMISSION)
+        root = ET.parse(ROOT / "android/app/src/main/AndroidManifest.xml").getroot()
+        android = "{http://schemas.android.com/apk/res/android}"
+        self.assertNotIn("package", root.attrib)
+        launchers = [activity for activity in root.findall("./application/activity")
+                     if activity.find("intent-filter/action[@"+android+"name='android.intent.action.MAIN']") is not None]
+        self.assertEqual(1, len(launchers))
+        self.assertEqual(LEGACY_PACKAGE + ".MainActivity", launchers[0].get(android + "name"))
+        for provider in root.findall("./application/provider"):
+            # Any future authority must follow the actual applicationId, not the Kotlin namespace.
+            self.assertTrue(provider.get(android + "authorities", "").startswith("${applicationId}."))
+        for permission in root.findall("./permission") + root.findall("./uses-permission"):
+            self.assertFalse(permission.get(android + "name", "").startswith(LEGACY_PACKAGE + "."))
 
     def test_signer_receipt_rejects_mismatched_labels_and_multiple_identities(self):
         combined = (

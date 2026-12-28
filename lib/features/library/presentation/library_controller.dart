@@ -41,10 +41,13 @@ class LibraryController extends ChangeNotifier {
   Object? _mutationError;
   bool _isLoading = true;
   bool _hasLoaded = false;
+  bool _hasSavedSnapshot = false;
   bool _disposed = false;
   bool _collectionBusy = false;
   bool _retryingStreams = false;
   int _requestSerial = 0;
+  int _savedWatchGeneration = 0;
+  int _collectionWatchGeneration = 0;
   final Set<String> _busyContentIds = {};
 
   List<LibraryEntry> get entries {
@@ -75,7 +78,12 @@ class LibraryController extends ChangeNotifier {
   Object? get error => _savedStreamError ?? _collectionStreamError ?? _error;
   Object? get mutationError => _mutationError;
   bool get isLoading => _isLoading;
-  bool get isRetrying => _retryingStreams || (_isLoading && error != null);
+  bool get isRetrying =>
+      _retryingStreams ||
+      (_isLoading &&
+          _savedStreamError == null &&
+          _collectionStreamError == null &&
+          _error != null);
   bool get canMutate => !_disposed && error == null && !_retryingStreams;
   bool get hasLoaded => _hasLoaded;
   bool get hasSavedItems => _allEntries.isNotEmpty;
@@ -123,44 +131,79 @@ class LibraryController extends ChangeNotifier {
   }
 
   void _subscribeSaved() {
-    if (_savedSubscription != null) return;
-    _savedSubscription = _libraryRepository.watchSavedItems().listen((items) {
-      _savedStreamError = null;
-      _savedItems = List.unmodifiable(items);
-      unawaited(_resolve(items));
-    }, onError: (Object error, StackTrace stackTrace) {
+    if (_savedSubscription != null || _disposed) return;
+    final generation = ++_savedWatchGeneration;
+    void readFailure(Object error) {
+      if (_disposed || generation != _savedWatchGeneration) return;
       _savedStreamError = error;
-      // A stale catalog lookup cannot recover a failed archive stream.
+      // Do not let a catalog request started before the failure clear it.
       ++_requestSerial;
       _isLoading = false;
       _notify();
-    });
+    }
+
+    try {
+      _savedSubscription = _libraryRepository.watchSavedItems().listen(
+        (items) {
+          if (_disposed || generation != _savedWatchGeneration) return;
+          _savedStreamError = null;
+          _hasSavedSnapshot = true;
+          _savedItems = List.unmodifiable(items);
+          unawaited(_resolve(items));
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          readFailure(error);
+        },
+        onDone: () {
+          readFailure(StateError('Saved items watch ended'));
+        },
+      );
+    } catch (error) {
+      readFailure(error);
+    }
   }
 
   void _subscribeCollections() {
-    if (_collectionSubscription != null) return;
-    _collectionSubscription = _libraryRepository.watchCollections().listen((
-      collections,
-    ) {
-      _collectionStreamError = null;
-      _collections = List.unmodifiable(collections);
-      _hasLoadedCollections = true;
-      if (_collectionFilter != null &&
-          !_collections.any(
-            (entry) => entry.collection.id == _collectionFilter,
-          )) {
-        _collectionFilter = null;
-      }
-      _notify();
-    }, onError: (Object error, StackTrace stackTrace) {
+    if (_collectionSubscription != null || _disposed) return;
+    final generation = ++_collectionWatchGeneration;
+    void readFailure(Object error) {
+      if (_disposed || generation != _collectionWatchGeneration) return;
       _collectionStreamError = error;
       _notify();
-    });
+    }
+
+    try {
+      _collectionSubscription = _libraryRepository.watchCollections().listen(
+        (collections) {
+          if (_disposed || generation != _collectionWatchGeneration) return;
+          _collectionStreamError = null;
+          _collections = List.unmodifiable(collections);
+          _hasLoadedCollections = true;
+          if (_collectionFilter != null &&
+              !_collections.any(
+                (entry) => entry.collection.id == _collectionFilter,
+              )) {
+            _collectionFilter = null;
+          }
+          _notify();
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          readFailure(error);
+        },
+        onDone: () {
+          readFailure(StateError('Collections watch ended'));
+        },
+      );
+    } catch (error) {
+      readFailure(error);
+    }
   }
 
   void setLocale(LocaleCode locale) {
     if (_locale == locale) return;
     _locale = locale;
+    // A locale change is not a new archive snapshot or watch recovery.
+    if (!_hasSavedSnapshot || _savedStreamError != null) return;
     unawaited(_resolve(_savedItems));
   }
 
@@ -205,18 +248,38 @@ class LibraryController extends ChangeNotifier {
     _notify();
     try {
       if (retrySaved) {
+        ++_savedWatchGeneration;
         final subscription = _savedSubscription;
+        // A canceled subscription cannot be reused, even if its asynchronous
+        // resource cleanup fails. Keep the error and retry from a new watch
+        // only on the next explicit Retry.
         _savedSubscription = null;
-        await subscription?.cancel();
-        if (!_disposed) _subscribeSaved();
+        try {
+          await subscription?.cancel();
+          if (!_disposed) _subscribeSaved();
+        } catch (error) {
+          _savedStreamError = error;
+        }
       }
-      if (retryCollections) {
+      // The collection stream may recover while saved cancellation awaits.
+      // Do not tear down that now-authoritative subscription.
+      if (retryCollections && _collectionStreamError != null) {
+        ++_collectionWatchGeneration;
         final subscription = _collectionSubscription;
         _collectionSubscription = null;
-        await subscription?.cancel();
-        if (!_disposed) _subscribeCollections();
+        try {
+          await subscription?.cancel();
+          if (!_disposed) _subscribeCollections();
+        } catch (error) {
+          _collectionStreamError = error;
+        }
       }
-      if (!retrySaved && !retryCollections) await _resolve(_savedItems);
+      // An old Retry callback may run after a collection watch recovers,
+      // before the saved watch has ever emitted. The empty cache is not an
+      // authoritative saved snapshot and must not become a loaded archive.
+      if (!retrySaved && !retryCollections && _hasSavedSnapshot) {
+        await _resolve(_savedItems);
+      }
     } finally {
       _retryingStreams = false;
       _notify();
@@ -347,6 +410,8 @@ class LibraryController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    ++_savedWatchGeneration;
+    ++_collectionWatchGeneration;
     unawaited(_savedSubscription?.cancel());
     unawaited(_collectionSubscription?.cancel());
     super.dispose();

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../l10n/app_localizations.dart';
+import '../l10n/locale_policy.dart';
 import '../core/database/app_database.dart'
     hide Collection, SavedItem, UserProfile;
 import '../features/catalog/data/drift_catalog_repository.dart';
@@ -100,6 +101,7 @@ class _FrameLabAppState extends State<FrameLabApp> {
           GlobalCupertinoLocalizations.delegate,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
+        localeListResolutionCallback: resolveDeviceLocales,
         builder: (context, child) => CatalogScope(
           repository: _catalogRepository,
           child: LibraryScope(
@@ -160,13 +162,11 @@ class _FrameLabAppState extends State<FrameLabApp> {
   }
 
   Locale? _selectedLocale(UserProfile? profile) {
-    if (widget.locale != null) return widget.locale;
-    if (profile?.languageMode != LanguageMode.manual ||
-        profile?.selectedLocale == null) {
-      return null;
+    if (widget.locale != null) {
+      return resolveManualLocale(widget.locale!.toLanguageTag());
     }
-    final code = profile!.selectedLocale!.value.split('-');
-    return Locale(code.first, code.length > 1 ? code.last : null);
+    if (profile?.languageMode != LanguageMode.manual) return null;
+    return resolveManualLocale(profile!.selectedLocale?.value);
   }
 }
 
