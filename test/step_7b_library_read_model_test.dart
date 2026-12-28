@@ -251,10 +251,17 @@ class _ControlledCatalogRepository extends _FakeCatalogRepository {
 
 class _FakeLibraryRepository implements LibraryRepository {
   final _savedItems = StreamController<List<SavedItem>>.broadcast(sync: true);
+  // Keep the passive collection watch open, like the real repository.
+  final _collections = StreamController<List<CollectionWithCount>>.broadcast(
+    sync: true,
+  );
 
   void emit(List<SavedItem> items) => _savedItems.add(items);
 
-  Future<void> dispose() => _savedItems.close();
+  Future<void> dispose() async {
+    await _savedItems.close();
+    await _collections.close();
+  }
 
   @override
   Stream<List<SavedItem>> watchSavedItems() => _savedItems.stream;
@@ -304,5 +311,5 @@ class _FakeLibraryRepository implements LibraryRepository {
   Future<void> updateStatus(String contentId, SavedItemStatus status) async {}
 
   @override
-  Stream<List<CollectionWithCount>> watchCollections() => const Stream.empty();
+  Stream<List<CollectionWithCount>> watchCollections() => _collections.stream;
 }
