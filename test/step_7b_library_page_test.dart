@@ -188,7 +188,9 @@ void main() {
       final b = _saved('b', 1, note: 'Original B note');
       library.emit([a, b]);
       await _flush(tester);
-      final editA = find.byTooltip('Edit Title a');
+      final editA = find.byWidgetPredicate(
+        (widget) => widget is IconButton && widget.tooltip == 'Edit Title a',
+      );
       expect(editA, findsOneWidget);
       final oldEdit = tester.widget<IconButton>(editA).onPressed!;
       // A repository emission may invalidate a retained tap/semantics
