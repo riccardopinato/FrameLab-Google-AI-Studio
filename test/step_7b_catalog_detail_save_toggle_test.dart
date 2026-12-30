@@ -144,6 +144,9 @@ void main() {
     await tester.ensureVisible(retry);
     expect(retry.hitTestable(), findsOneWidget);
     await tester.tap(retry);
+    await tester.runAsync(() async {
+      await Future<void>.value();
+    });
     // Retry now awaits cancellation before opening the replacement watch.
     // The test double broadcasts synchronously and drops events with no
     // listener; observe actual re-subscription before emitting its snapshot.
