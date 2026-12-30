@@ -8,6 +8,7 @@ import '../../library/domain/library_repository.dart';
 import '../../library/presentation/library_scope.dart';
 import '../../library/presentation/saved_item_controller.dart';
 import '../domain/catalog_models.dart';
+import '../domain/catalog_repository.dart';
 import 'catalog_detail_controller.dart';
 import 'catalog_scope.dart';
 import 'content_visual.dart';
@@ -25,24 +26,45 @@ class CatalogDetailPage extends StatefulWidget {
 
 class _CatalogDetailPageState extends State<CatalogDetailPage> {
   CatalogDetailController? _controller;
+  CatalogRepository? _catalogRepository;
   SavedItemController? _savedItemController;
   LibraryRepository? _libraryRepository;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _syncControllers();
+  }
+
+  @override
+  void didUpdateWidget(covariant CatalogDetailPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.contentId != widget.contentId) _syncControllers();
+  }
+
+  // Route parameters can change on an existing State without an inherited
+  // dependency change. Keep the detail and save target bound to the same ID.
+  void _syncControllers() {
     final locale = _localeOf(context);
     final id = widget.contentId;
     if (id == null || id.trim().isEmpty) {
+      _controller?.removeListener(_onChanged);
+      _controller?.dispose();
+      _controller = null;
+      _catalogRepository = null;
       _replaceSavedItemController(null, null);
       return;
     }
+    final catalogRepository = CatalogScope.of(context);
     final controller = _controller;
-    if (controller == null || controller.contentId != id) {
+    if (controller == null ||
+        controller.contentId != id ||
+        _catalogRepository != catalogRepository) {
       controller?.removeListener(_onChanged);
       controller?.dispose();
+      _catalogRepository = catalogRepository;
       _controller =
-          CatalogDetailController(CatalogScope.of(context), id, locale)
+          CatalogDetailController(catalogRepository, id, locale)
             ..addListener(_onChanged)
             ..load();
     } else {

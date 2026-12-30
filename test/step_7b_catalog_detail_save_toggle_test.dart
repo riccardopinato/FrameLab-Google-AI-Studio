@@ -14,6 +14,102 @@ import 'package:framelab/l10n/app_localizations.dart';
 const _toggleKey = ValueKey('catalog-detail-save-toggle');
 
 void main() {
+  testWidgets('same detail State changes content and save target together', (
+    tester,
+  ) async {
+    final catalog = _FakeCatalogRepository();
+    final library = _FakeLibraryRepository();
+    final currentId = ValueNotifier<String?>('detail');
+    addTearDown(library.dispose);
+    addTearDown(currentId.dispose);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('it'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: LibraryScope(
+        repository: library,
+        child: CatalogScope(
+          repository: catalog,
+          child: ValueListenableBuilder<String?>(
+            valueListenable: currentId,
+            builder: (context, id, child) => CatalogDetailPage(contentId: id),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final detailState = tester.state(find.byType(CatalogDetailPage));
+    library.emit(_savedItem());
+    await tester.pump();
+    expect(find.text('Titolo dettaglio'), findsOneWidget);
+    expect(find.text('Salvato'), findsOneWidget);
+
+    currentId.value = 'second';
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(CatalogDetailPage)), same(detailState));
+    expect(catalog.detailIds, ['detail', 'second']);
+    expect(library.watchIds, ['detail', 'second']);
+    expect(find.text('Titolo dettaglio'), findsNothing);
+    expect(find.text('Titolo second'), findsOneWidget);
+    expect(_toggle(tester).onPressed, isNull);
+    library.emit(null);
+    await tester.pump();
+    await tester.tap(find.byKey(_toggleKey));
+    await tester.pumpAndSettle();
+    expect(library.saveIds, ['second']);
+    expect(library.removeCalls, 0);
+
+    currentId.value = null;
+    await tester.pumpAndSettle();
+    expect(find.byKey(_toggleKey), findsNothing);
+    expect(find.text('Titolo second'), findsNothing);
+    currentId.value = 'detail';
+    await tester.pumpAndSettle();
+    expect(catalog.detailIds, ['detail', 'second', 'detail']);
+    expect(library.watchIds, ['detail', 'second', 'detail']);
+    expect(find.text('Titolo dettaglio'), findsOneWidget);
+    expect(_toggle(tester).onPressed, isNull);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('same detail ID rejects old catalog repository completion', (
+    tester,
+  ) async {
+    final pending = Completer<CatalogDetail?>();
+    final first = _FakeCatalogRepository(pendingDetail: pending);
+    final second = _FakeCatalogRepository(title: 'Nuovo catalogo');
+    final active = ValueNotifier<CatalogRepository>(first);
+    addTearDown(active.dispose);
+
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('it'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: ValueListenableBuilder<CatalogRepository>(
+        valueListenable: active,
+        builder: (context, repository, child) => CatalogScope(
+          repository: repository,
+          child: const CatalogDetailPage(contentId: 'detail'),
+        ),
+      ),
+    ));
+    await tester.pump();
+    final detailState = tester.state(find.byType(CatalogDetailPage));
+    expect(first.detailIds, ['detail']);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    active.value = second;
+    await tester.pumpAndSettle();
+    expect(tester.state(find.byType(CatalogDetailPage)), same(detailState));
+    expect(second.detailIds, ['detail']);
+    expect(find.text('Nuovo catalogo'), findsOneWidget);
+    pending.complete(_detail(title: 'Vecchio catalogo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vecchio catalogo'), findsNothing);
+    expect(find.text('Nuovo catalogo'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('shows the toggle for a loaded detail with LibraryScope', (
     tester,
   ) async {
@@ -41,14 +137,34 @@ void main() {
     expect(library.saveCalls, 0);
     expect(library.removeCalls, 0);
 
-    await tester.tap(find.byKey(const ValueKey('catalog-detail-save-read-retry')));
-    await tester.pump();
+    expect(library.watchIds, ['detail']);
+    final retry = find.byKey(
+      const ValueKey('catalog-detail-save-read-retry'),
+    );
+    await tester.ensureVisible(retry);
+    expect(retry.hitTestable(), findsOneWidget);
+    await tester.tap(retry);
+    await tester.runAsync(() async {
+      await Future<void>.value();
+    });
+    // Retry now awaits cancellation before opening the replacement watch.
+    // The test double broadcasts synchronously and drops events with no
+    // listener; observe actual re-subscription before emitting its snapshot.
+    for (var frame = 0; frame < 40 && library.watchIds.length < 2; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(library.watchIds, ['detail', 'detail']);
     expect(_toggle(tester).onPressed, isNull);
+    expect(library.saveCalls, 0);
+    expect(library.removeCalls, 0);
     library.emit(_savedItem());
     await tester.pump();
     expect(find.text('Salvato'), findsOneWidget);
     expect(_toggle(tester).onPressed, isNotNull);
-    expect(find.byKey(const ValueKey('catalog-detail-save-read-retry')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('catalog-detail-save-read-retry')),
+      findsNothing,
+    );
   });
 
   testWidgets('later read error disables removal from stale saved state', (
@@ -301,10 +417,10 @@ SavedItem _savedItem() => SavedItem(
   updatedAtUtc: DateTime.utc(2026),
 );
 
-CatalogDetail _detail() => CatalogDetail(
+CatalogDetail _detail({String id = 'detail', String title = 'Titolo dettaglio'}) => CatalogDetail(
   content: LocalizedContent(
     item: ContentItem(
-      id: 'detail',
+      id: id,
       type: ContentType.guide,
       primaryCategory: 'exposure',
       difficulty: Difficulty.beginner,
@@ -316,10 +432,10 @@ CatalogDetail _detail() => CatalogDetail(
       updatedAt: DateTime.utc(2026),
     ),
     translation: ContentTranslation(
-      id: 'detail-it',
-      contentId: 'detail',
+      id: '$id-it',
+      contentId: id,
       locale: const LocaleCode('it'),
-      title: 'Titolo dettaglio',
+      title: title,
       summary: 'Sommario dettaglio',
       body: 'Corpo completo del dettaglio',
       status: TranslationStatus.published,
@@ -335,11 +451,24 @@ CatalogDetail _detail() => CatalogDetail(
 );
 
 class _FakeCatalogRepository implements CatalogRepository {
+  _FakeCatalogRepository({this.pendingDetail, this.title});
+  final Completer<CatalogDetail?>? pendingDetail;
+  final String? title;
+  final detailIds = <String>[];
+
   @override
   Future<CatalogDetail?> getPublishedDetailById(
     String id, {
     required LocaleCode locale,
-  }) async => _detail();
+  }) async {
+    detailIds.add(id);
+    final pending = pendingDetail;
+    if (pending != null) return pending.future;
+    return _detail(
+      id: id,
+      title: title ?? (id == 'detail' ? 'Titolo dettaglio' : 'Titolo $id'),
+    );
+  }
 
   @override
   Future<CatalogPage> getPage({
@@ -373,6 +502,8 @@ class _FakeLibraryRepository implements LibraryRepository {
   final _savedItem = StreamController<SavedItem?>.broadcast(sync: true);
 
   int saveCalls = 0;
+  final saveIds = <String>[];
+  final watchIds = <String>[];
   int removeCalls = 0;
   SavedItem? removeExpected;
   int saveFailuresRemaining = 0;
@@ -386,24 +517,28 @@ class _FakeLibraryRepository implements LibraryRepository {
   Future<void> dispose() => _savedItem.close();
 
   @override
-  Stream<SavedItem?> watchSavedItem(String contentId) => _savedItem.stream;
+  Stream<SavedItem?> watchSavedItem(String contentId) {
+    watchIds.add(contentId);
+    return _savedItem.stream;
+  }
 
   @override
   Future<SavedItem> save(String contentId, {String? collectionId}) async {
     saveCalls += 1;
+    saveIds.add(contentId);
     if (saveFailuresRemaining > 0) {
       saveFailuresRemaining -= 1;
       throw StateError('save failed');
     }
     final pending = saveCompleter;
-    final saved = pending == null ? _savedItemValue() : await pending.future;
+    final saved = pending == null ? _savedItemValue(contentId) : await pending.future;
     if (emitOnSuccessfulSave) emit(saved);
     return saved;
   }
 
-  SavedItem _savedItemValue() => SavedItem(
-    id: 'saved-detail',
-    contentId: 'detail',
+  SavedItem _savedItemValue(String contentId) => SavedItem(
+    id: 'saved-$contentId',
+    contentId: contentId,
     savedAtUtc: DateTime.utc(2026),
     updatedAtUtc: DateTime.utc(2026),
   );
