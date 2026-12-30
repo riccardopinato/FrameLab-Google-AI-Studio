@@ -64,6 +64,8 @@ class _LibraryPageState extends State<LibraryPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final controller = _controller;
+    // Keep deferred card actions bound to the identity that was rendered.
+    final entries = controller?.entries ?? const <LibraryEntry>[];
     return SafeArea(
       top: false,
       child:
@@ -109,7 +111,7 @@ class _LibraryPageState extends State<LibraryPage> {
                   SliverToBoxAdapter(
                     child: _CenteredStatus(label: l10n.libraryLoading),
                   )
-                else if (controller.entries.isEmpty)
+                else if (entries.isEmpty)
                   SliverToBoxAdapter(
                     child: SizedBox(
                       height: 360,
@@ -147,31 +149,39 @@ class _LibraryPageState extends State<LibraryPage> {
                       FrameLabSpacing.large,
                     ),
                     sliver: SliverList.separated(
-                      itemCount: controller.entries.length,
+                      itemCount: entries.length,
                       separatorBuilder: (_, _) =>
                           const SizedBox(height: FrameLabSpacing.small),
-                      itemBuilder: (context, index) => _LibraryCard(
-                        entry: controller.entries[index],
-                        collectionName: controller.collections
-                            .where(
-                              (value) =>
-                                  value.collection.id ==
-                                  controller
-                                      .entries[index]
-                                      .savedItem
-                                      .collectionId,
-                            )
-                            .firstOrNull
-                            ?.collection
-                            .name,
-                        busy: controller.isBusy(
-                          controller.entries[index].savedItem.contentId,
-                        ),
-                        canOpen: controller.canMutate && !controller.isLoading,
-                        onEdit: controller.canMutate && !controller.isLoading
-                            ? () => _showItemEditor(context, controller, controller.entries[index])
-                            : null,
-                      ),
+                      itemBuilder: (context, index) {
+                        final entry = entries[index];
+                        return _LibraryCard(
+                          entry: entry,
+                          collectionName: controller.collections
+                              .where(
+                                (value) => value.collection.id ==
+                                    entry.savedItem.collectionId,
+                              )
+                              .firstOrNull
+                              ?.collection
+                              .name,
+                          busy: controller.isBusy(entry.savedItem.contentId),
+                          canOpen: controller.canMutate && !controller.isLoading,
+                          onEdit: controller.canMutate && !controller.isLoading
+                              ? () {
+                                  if (!context.mounted ||
+                                      !controller.canMutate ||
+                                      controller.isLoading ||
+                                      controller.isBusy(
+                                        entry.savedItem.contentId,
+                                      ) ||
+                                      !controller.isCurrentItem(entry.savedItem)) {
+                                    return;
+                                  }
+                                  _showItemEditor(context, controller, entry);
+                                }
+                              : null,
+                        );
+                      },
                     ),
                   ),
               ],
