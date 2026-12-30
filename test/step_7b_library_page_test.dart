@@ -174,6 +174,60 @@ void main() {
     expect(library.detailsExpected, same(opened));
   });
 
+  for (final removed in [false, true]) {
+    testWidgets('stale card edit preserves identity after refresh (removed: $removed)',
+        (tester) async {
+      tester.view.physicalSize = const Size(800, 1400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final library = _FakeLibraryRepository();
+      final catalog = _FakeCatalogRepository();
+      addTearDown(library.dispose);
+      await _pumpLibrary(tester, library: library, catalog: catalog);
+      final a = _saved('a', 2, note: 'Original A note');
+      final b = _saved('b', 1, note: 'Original B note');
+      library.emit([a, b]);
+      await _flush(tester);
+      final editA = find.byTooltip('Edit Title a');
+      expect(editA, findsOneWidget);
+      final oldEdit = tester.widget<IconButton>(editA).onPressed!;
+      // A repository emission may invalidate a retained tap/semantics
+      // callback. Deliberately invoke the previous card callback rather
+      // than retrieving the newly rendered button at the same list index.
+      library.emit(removed ? [b] : [b, a]);
+      await _flush(tester);
+      if (removed) {
+        expect(find.text('Title a'), findsNothing);
+      } else {
+        expect(
+          tester.getTopLeft(find.text('Title b')).dy,
+          lessThan(tester.getTopLeft(find.text('Title a')).dy),
+        );
+      }
+      oldEdit();
+      await tester.pumpAndSettle();
+      final dialog = find.byType(AlertDialog);
+      if (removed) {
+        expect(dialog, findsNothing);
+        expect(library.detailUpdateCalls, 0);
+        expect(library.removedIds, isEmpty);
+      } else {
+        expect(
+          find.descendant(of: dialog, matching: find.text('Edit Title a')),
+          findsOneWidget,
+        );
+        await tester.enterText(find.byType(TextFormField).last, 'Updated A');
+        await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+        await tester.pumpAndSettle();
+        expect(library.detailUpdateCalls, 1);
+        expect(library.lastContentId, 'a');
+        expect(library.detailsExpected, same(a));
+        expect(library.lastNote, 'Updated A');
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('unavailable content preserves editable archive details', (
     tester,
   ) async {
