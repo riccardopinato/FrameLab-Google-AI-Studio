@@ -96,7 +96,7 @@ void main() {
     await controller.toggle();
     expect(repository.saveCalls, 0);
 
-    controller.retryRead();
+    await controller.retryRead();
     expect(controller.canToggle, isFalse);
     repository.emit(null);
     expect(controller.canToggle, isTrue);
@@ -120,7 +120,7 @@ void main() {
     await controller.toggle();
     expect(repository.removeCalls, 0);
 
-    controller.retryRead();
+    await controller.retryRead();
     expect(controller.canToggle, isFalse);
     repository.emit(null);
     expect(controller.isSaved, isFalse);
@@ -142,7 +142,7 @@ void main() {
     expect(controller.isSaved, isTrue);
     expect(controller.canRetryRead, isTrue);
 
-    controller.retryRead();
+    await controller.retryRead();
     repository.emit(_savedItem());
     expect(controller.error, isNull);
     expect(controller.canToggle, isTrue);
@@ -158,11 +158,101 @@ void main() {
 
     expect(controller.canRetryRead, isTrue);
     expect(controller.canToggle, isFalse);
-    controller.retryRead();
+    await controller.retryRead();
     expect(controller.canToggle, isFalse);
     repository.emit(_savedItem());
     expect(controller.error, isNull);
     expect(controller.canToggle, isTrue);
+  });
+
+  test(
+    'retry waits for cancellation, rejects overlap and needs a fresh snapshot',
+    () async {
+      final cleanup = Completer<void>();
+      final initial = StreamController<SavedItem?>(
+        sync: true,
+        onCancel: () => cleanup.future,
+      );
+      final repository = _FakeLibraryRepository()..nextWatch = initial.stream;
+      final controller = SavedItemController(repository, 'content')..start();
+      addTearDown(() async {
+        if (!cleanup.isCompleted) cleanup.complete();
+        controller.dispose();
+        await initial.close();
+        await repository.dispose();
+      });
+      initial.add(_savedItem());
+      initial.addError(StateError('watch failed'));
+      final retry = controller.retryRead();
+      expect(controller.isSaved, isTrue);
+      expect(controller.error, isA<StateError>());
+      expect(controller.canToggle, isFalse);
+      expect(controller.canRetryRead, isFalse);
+      await controller.retryRead();
+      expect(repository.watchCalls, 1);
+      cleanup.complete();
+      await retry;
+      expect(repository.watchCalls, 2);
+      expect(controller.canToggle, isFalse);
+      expect(controller.error, isA<StateError>());
+      repository.emit(null);
+      expect(controller.error, isNull);
+      expect(controller.canToggle, isTrue);
+      expect(controller.isSaved, isFalse);
+    },
+  );
+
+  test(
+    'failed cancellation remains retryable without replacing the watch',
+    () async {
+      final initial = StreamController<SavedItem?>(
+        sync: true,
+        onCancel: () async {
+          throw StateError('cancel failed');
+        },
+      );
+      final repository = _FakeLibraryRepository()..nextWatch = initial.stream;
+      final controller = SavedItemController(repository, 'content')..start();
+      addTearDown(() async {
+        controller.dispose();
+        await initial.close();
+        await repository.dispose();
+      });
+      initial.add(_savedItem());
+      initial.addError(StateError('watch failed'));
+      await controller.retryRead();
+      expect(repository.watchCalls, 1);
+      expect(controller.isSaved, isTrue);
+      expect(controller.canToggle, isFalse);
+      expect(controller.canRetryRead, isTrue);
+      expect(controller.error.toString(), contains('cancel failed'));
+      await controller.retryRead();
+      expect(repository.watchCalls, 2);
+      expect(controller.canToggle, isFalse);
+      repository.emit(null);
+      expect(controller.error, isNull);
+      expect(controller.canToggle, isTrue);
+      expect(controller.isSaved, isFalse);
+    },
+  );
+
+  test('dispose handles an asynchronous cancellation failure', () async {
+    final cleanup = Completer<void>();
+    final initial = StreamController<SavedItem?>(
+      sync: true,
+      onCancel: () => cleanup.future,
+    );
+    final repository = _FakeLibraryRepository()..nextWatch = initial.stream;
+    final controller = SavedItemController(repository, 'content')..start();
+    initial.add(_savedItem());
+    controller.dispose();
+    cleanup.completeError(StateError('cleanup failed'));
+    // Drain error propagation. An unhandled cancellation error fails this
+    // test in the Flutter test zone; no replacement watch is allowed.
+    await Future<void>.delayed(Duration.zero);
+    expect(repository.watchCalls, 1);
+    await initial.close();
+    await repository.dispose();
   });
 }
 
@@ -176,6 +266,8 @@ SavedItem _savedItem() => SavedItem(
 class _FakeLibraryRepository implements LibraryRepository {
   var _savedItem = StreamController<SavedItem?>.broadcast(sync: true);
   bool failWatchOnce = false;
+  Stream<SavedItem?>? nextWatch;
+  int watchCalls = 0;
 
   Future<void> endWatch() async {
     final old = _savedItem;
@@ -195,6 +287,10 @@ class _FakeLibraryRepository implements LibraryRepository {
 
   @override
   Stream<SavedItem?> watchSavedItem(String contentId) {
+    watchCalls += 1;
+    final replacement = nextWatch;
+    nextWatch = null;
+    if (replacement != null) return replacement;
     if (failWatchOnce) {
       failWatchOnce = false;
       throw StateError('watch initialization failed');
