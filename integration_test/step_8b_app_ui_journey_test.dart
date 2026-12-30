@@ -339,11 +339,35 @@ void registerStep8bAppUiJourney() {
     await _pumpUntilFound(tester, find.text('Available offline'), detailDiagnostic: true);
     expect(tester.widget<FrameLabShell>(find.byType(FrameLabShell))
         .navigationShell.currentIndex, AppDestination.library.index);
+    final archiveDetailPage = find.byType(CatalogDetailPage);
+    expect(archiveDetailPage, findsOneWidget);
+    final outgoingArchiveRoute = ModalRoute.of(
+      tester.element(archiveDetailPage),
+    )!;
     await _tapVisible(tester, find.byTooltip('Back'));
+    // The archive is already mounted behind the outgoing detail. A single
+    // duration pump can start the reverse ticker without finishing it.
+    for (
+      var frame = 0;
+      frame < 40 &&
+          (outgoingArchiveRoute.navigator != null ||
+              archiveDetailPage.evaluate().isNotEmpty ||
+              find.text('Content detail').evaluate().isNotEmpty);
+      frame++
+    ) {
+      await _pumpForIo(tester, const Duration(milliseconds: 50));
+    }
+    expect(outgoingArchiveRoute.navigator, isNull);
+    expect(archiveDetailPage, findsNothing);
+    expect(find.text('Content detail'), findsNothing);
     await _pumpUntilFound(tester, archive);
-    await _pumpTransition(tester);
-    expect(tester.widget<FrameLabShell>(find.byType(FrameLabShell))
-        .navigationShell.currentIndex, AppDestination.library.index);
+    expect(
+      tester
+          .widget<FrameLabShell>(find.byType(FrameLabShell))
+          .navigationShell
+          .currentIndex,
+      AppDestination.library.index,
+    );
     expect(tester.widget<TextField>(search).controller!.text, 'Sunset');
     expect(find.byWidgetPredicate((w) => w is DropdownButton<SavedItemStatus?> &&
       w.value == SavedItemStatus.completed), findsOneWidget);

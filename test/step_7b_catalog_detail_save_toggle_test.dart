@@ -137,14 +137,31 @@ void main() {
     expect(library.saveCalls, 0);
     expect(library.removeCalls, 0);
 
-    await tester.tap(find.byKey(const ValueKey('catalog-detail-save-read-retry')));
-    await tester.pump();
+    expect(library.watchIds, ['detail']);
+    final retry = find.byKey(
+      const ValueKey('catalog-detail-save-read-retry'),
+    );
+    await tester.ensureVisible(retry);
+    expect(retry.hitTestable(), findsOneWidget);
+    await tester.tap(retry);
+    // Retry now awaits cancellation before opening the replacement watch.
+    // The test double broadcasts synchronously and drops events with no
+    // listener; observe actual re-subscription before emitting its snapshot.
+    for (var frame = 0; frame < 40 && library.watchIds.length < 2; frame++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(library.watchIds, ['detail', 'detail']);
     expect(_toggle(tester).onPressed, isNull);
+    expect(library.saveCalls, 0);
+    expect(library.removeCalls, 0);
     library.emit(_savedItem());
     await tester.pump();
     expect(find.text('Salvato'), findsOneWidget);
     expect(_toggle(tester).onPressed, isNotNull);
-    expect(find.byKey(const ValueKey('catalog-detail-save-read-retry')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('catalog-detail-save-read-retry')),
+      findsNothing,
+    );
   });
 
   testWidgets('later read error disables removal from stale saved state', (
