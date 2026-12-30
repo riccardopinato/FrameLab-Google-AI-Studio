@@ -16,6 +16,7 @@ class SavedItemController extends ChangeNotifier {
   Object? _error;
   bool _hasSnapshot = false;
   bool _isMutating = false;
+  bool _retryingRead = false;
   bool _disposed = false;
   int _readGeneration = 0;
 
@@ -24,7 +25,12 @@ class SavedItemController extends ChangeNotifier {
   bool get isSaved => _savedItem != null;
   bool get isMutating => _isMutating;
   bool get canToggle => _hasSnapshot && !_isMutating && !_disposed;
-  bool get canRetryRead => !_hasSnapshot && _error != null && !_isMutating;
+  bool get canRetryRead =>
+      !_hasSnapshot &&
+      _error != null &&
+      !_isMutating &&
+      !_retryingRead &&
+      !_disposed;
 
   void start() {
     if (_subscription != null || _disposed) return;
@@ -62,14 +68,24 @@ class SavedItemController extends ChangeNotifier {
     }
   }
 
-  void retryRead() {
-    if (!canRetryRead || _disposed) return;
-    ++_readGeneration;
-    unawaited(_subscription?.cancel());
+  Future<void> retryRead() async {
+    if (!canRetryRead) return;
+    final generation = ++_readGeneration;
+    final subscription = _subscription;
     _subscription = null;
-    _error = null;
+    _retryingRead = true;
+    // Keep the failure visible until a fresh watch emits. Cancellation may
+    // itself fail asynchronously; never start a replacement behind it.
     _notify();
-    start();
+    try {
+      await subscription?.cancel();
+      if (!_disposed && generation == _readGeneration) start();
+    } catch (error) {
+      if (!_disposed && generation == _readGeneration) _error = error;
+    } finally {
+      _retryingRead = false;
+      _notify();
+    }
   }
 
   Future<void> toggle() async {
@@ -96,11 +112,25 @@ class SavedItemController extends ChangeNotifier {
     if (!_disposed) notifyListeners();
   }
 
+  // Disposal cannot expose a cleanup failure through a dead controller, but
+  // its asynchronous cancellation must not become an uncaught zone error.
+  static Future<void> _cancelAfterDispose(
+    StreamSubscription<SavedItem?>? subscription,
+  ) async {
+    try {
+      await subscription?.cancel();
+    } catch (_) {
+      // The generation and disposed guards already reject late callbacks.
+    }
+  }
+
   @override
   void dispose() {
     _disposed = true;
     ++_readGeneration;
-    unawaited(_subscription?.cancel());
+    final subscription = _subscription;
+    _subscription = null;
+    unawaited(_cancelAfterDispose(subscription));
     super.dispose();
   }
 }
